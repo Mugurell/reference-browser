@@ -6,6 +6,8 @@ plugins {
     alias libs.plugins.android.application
     alias libs.plugins.compose.compiler
     alias libs.plugins.dependency.analysis
+    alias libs.plugins.hilt
+    alias libs.plugins.ksp
 }
 
 apply from: "$project.rootDir/automation/gradle/versionCode.gradle"
@@ -218,6 +220,8 @@ dependencies {
     implementation libs.androidx.compose.ui.tooling
 
     implementation libs.google.material
+    implementation libs.hilt.android
+    ksp libs.hilt.compiler
     implementation libs.jspecify
     implementation libs.kotlinx.coroutines.core
 
