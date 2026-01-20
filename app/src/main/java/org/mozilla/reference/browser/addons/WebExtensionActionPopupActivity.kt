@@ -15,6 +15,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
+import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.browser.state.action.WebExtensionAction
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineView
@@ -27,6 +28,7 @@ import org.mozilla.reference.browser.ext.components
 /**
  * An activity to show the pop up action of a web extension.
  */
+@AndroidEntryPoint
 class WebExtensionActionPopupActivity : AppCompatActivity() {
     private lateinit var webExtensionId: String
 
@@ -68,6 +70,7 @@ class WebExtensionActionPopupActivity : AppCompatActivity() {
     /**
      * A fragment to show the web extension action popup with [EngineView].
      */
+    @AndroidEntryPoint
     class WebExtensionActionPopupFragment :
         Fragment(),
         EngineSession.Observer {

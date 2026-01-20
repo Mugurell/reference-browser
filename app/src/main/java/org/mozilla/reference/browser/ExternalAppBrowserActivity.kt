@@ -6,6 +6,7 @@ package org.mozilla.reference.browser
 
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
+import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.concept.engine.manifest.WebAppManifest
 import mozilla.components.feature.pwa.ext.getWebAppManifest
 import org.mozilla.reference.browser.browser.ExternalAppBrowserFragment
@@ -14,6 +15,7 @@ import org.mozilla.reference.browser.browser.ExternalAppBrowserFragment
  * Activity that holds the BrowserFragment that is launched within an external app,
  * such as custom tabs and progressive web apps.
  */
+@AndroidEntryPoint
 class ExternalAppBrowserActivity : BrowserActivity() {
     override fun createBrowserFragment(sessionId: String?): Fragment =
         if (sessionId != null) {

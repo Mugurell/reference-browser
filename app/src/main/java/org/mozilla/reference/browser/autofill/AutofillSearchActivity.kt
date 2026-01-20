@@ -6,10 +6,12 @@ package org.mozilla.reference.browser.autofill
 
 import android.os.Bundle
 import android.view.ViewGroup
+import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.feature.autofill.AutofillConfiguration
 import mozilla.components.feature.autofill.ui.AbstractAutofillSearchActivity
 import org.mozilla.reference.browser.ext.components
 
+@AndroidEntryPoint
 class AutofillSearchActivity : AbstractAutofillSearchActivity() {
     override val configuration: AutofillConfiguration by lazy { components.autofillConfiguration }
 

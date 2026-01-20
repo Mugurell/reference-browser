@@ -4,10 +4,12 @@
 
 package org.mozilla.reference.browser.autofill
 
+import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.feature.autofill.AbstractAutofillService
 import mozilla.components.feature.autofill.AutofillConfiguration
 import org.mozilla.reference.browser.ext.components
 
+@AndroidEntryPoint
 class AutofillService : AbstractAutofillService() {
     override val configuration: AutofillConfiguration by lazy { components.autofillConfiguration }
 }
