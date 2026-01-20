@@ -10,6 +10,8 @@ kotlin = "2.3.20-Beta1"
 kotlinx-coroutines = "1.10.2"
 
 # Google
+hilt = "2.58"
+ksp = "2.3.4"
 material = "1.13.0"
 
 # JNA
@@ -60,6 +62,8 @@ kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 
 # Google
 google-material = { group = "com.google.android.material", name = "material", version.ref = "material" }
+hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
+hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
 
 # JNA
 jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
@@ -194,3 +198,5 @@ android-application = { id = "com.android.application", version.ref = "android-g
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 dependency-analysis = { id = "com.autonomousapps.dependency-analysis", version.ref = "dependency-analysis" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

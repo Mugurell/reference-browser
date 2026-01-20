@@ -6,6 +6,8 @@ plugins {
     alias libs.plugins.android.application
     alias libs.plugins.compose.compiler
     alias libs.plugins.dependency.analysis
+    alias libs.plugins.hilt
+    alias libs.plugins.ksp
 }
 
 apply from: "$project.rootDir/automation/gradle/versionCode.gradle"
@@ -166,6 +168,10 @@ kotlin {
     jvmToolchain(Config.jvmTargetCompatibility)
 }
 
+hilt {
+    enableAggregatingTask = true
+}
+
 // Select the Glean from GeckoView.
 // `service-sync-logins` requires Glean, which pulls in glean-native,
 // but that's also provided by geckoview-omni, so now we need to select which one to use.
@@ -218,6 +224,8 @@ dependencies {
     implementation libs.androidx.compose.ui.tooling
 
     implementation libs.google.material
+    implementation libs.hilt.android
+    ksp libs.hilt.compiler
     implementation libs.jspecify
     implementation libs.kotlinx.coroutines.core
 
