@@ -10,10 +10,12 @@ import android.view.MenuItem
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.components.support.ktx.android.view.setupPersistentInsets
 import org.mozilla.reference.browser.R
 
+@AndroidEntryPoint
 class SettingsActivity :
     AppCompatActivity(),
     SettingsFragment.ActionBarUpdater {

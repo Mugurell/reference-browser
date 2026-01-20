@@ -4,14 +4,16 @@
 
 package org.mozilla.reference.browser
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import androidx.appcompat.app.AppCompatActivity
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import org.mozilla.reference.browser.ext.components
 
-class IntentReceiverActivity : Activity() {
+@AndroidEntryPoint
+class IntentReceiverActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val intent = intent?.let { Intent(it) } ?: Intent()

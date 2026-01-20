@@ -5,6 +5,7 @@
 package org.mozilla.reference.browser
 
 import android.app.Application
+import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -26,6 +27,7 @@ import org.mozilla.reference.browser.push.WebPushEngineIntegration
 import java.util.concurrent.TimeUnit
 import mozilla.components.support.AppServicesInitializer.Config as AppServicesConfig
 
+@HiltAndroidApp
 open class BrowserApplication : Application() {
     val components by lazy { Components(this) }
 

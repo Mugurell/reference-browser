@@ -13,6 +13,7 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,6 +29,7 @@ import mozilla.components.feature.addons.R as addonsR
 /**
  * Fragment use for managing add-ons.
  */
+@AndroidEntryPoint
 class AddonsFragment :
     Fragment(),
     AddonsManagerAdapterDelegate {

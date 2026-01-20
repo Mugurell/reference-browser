@@ -4,6 +4,7 @@
 
 package org.mozilla.reference.browser.downloads
 
+import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.feature.downloads.AbstractFetchDownloadService
 import mozilla.components.feature.downloads.DefaultPackageNameProvider
@@ -13,6 +14,7 @@ import mozilla.components.feature.downloads.PackageNameProvider
 import mozilla.components.support.base.android.NotificationsDelegate
 import org.mozilla.reference.browser.ext.components
 
+@AndroidEntryPoint
 class DownloadService : AbstractFetchDownloadService() {
     override val httpClient by lazy { components.core.client }
     override val store: BrowserStore by lazy { components.core.store }

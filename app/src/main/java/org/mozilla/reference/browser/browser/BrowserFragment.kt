@@ -9,6 +9,7 @@ import android.view.View
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -34,6 +35,7 @@ import org.mozilla.reference.browser.tabs.TabsTrayFragment
 /**
  * Fragment used for browsing the web within the main app.
  */
+@AndroidEntryPoint
 class BrowserFragment :
     BaseBrowserFragment(),
     UserInteractionHandler {

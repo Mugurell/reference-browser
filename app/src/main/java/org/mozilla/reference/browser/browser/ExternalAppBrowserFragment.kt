@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import androidx.core.view.isVisible
+import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.browser.toolbar.BrowserToolbar
 import mozilla.components.concept.engine.EngineView
 import mozilla.components.concept.engine.manifest.WebAppManifest
@@ -27,6 +28,7 @@ import org.mozilla.reference.browser.ext.requireComponents
 /**
  * Fragment used for browsing within an external app, such as for custom tabs and PWAs.
  */
+@AndroidEntryPoint
 class ExternalAppBrowserFragment :
     BaseBrowserFragment(),
     UserInteractionHandler {
