@@ -50,6 +50,7 @@ import mozilla.components.feature.sitepermissions.OnDiskSitePermissionsStorage
 import mozilla.components.feature.webnotifications.WebNotificationFeature
 import mozilla.components.lib.crash.CrashReporter
 import mozilla.components.lib.dataprotect.SecureAbove22Preferences
+import mozilla.components.lib.publicsuffixlist.PublicSuffixList
 import mozilla.components.service.location.LocationService
 import mozilla.components.service.sync.logins.SyncableLoginsStorage
 import mozilla.components.support.base.android.NotificationsDelegate
@@ -64,8 +65,6 @@ import org.mozilla.reference.browser.autofill.AutofillUnlockActivity
 import org.mozilla.reference.browser.components.Analytics
 import org.mozilla.reference.browser.components.BackgroundServices
 import org.mozilla.reference.browser.components.Push
-import org.mozilla.reference.browser.components.UseCases
-import org.mozilla.reference.browser.components.Utilities
 import org.mozilla.reference.browser.downloads.DownloadService
 import org.mozilla.reference.browser.ext.getPreferenceKey
 import org.mozilla.reference.browser.media.MediaSessionService
@@ -95,20 +94,6 @@ object ApplicationModule {
 
     @Provides
     @Singleton
-    fun provideUseCases(
-        @ApplicationContext context: Context,
-        engine: Lazy<Engine>,
-        browserStore: Lazy<BrowserStore>,
-        shortcutManager: Lazy<WebAppShortcutManager>,
-    ) = UseCases(
-        context = context,
-        engine = engine,
-        store = browserStore,
-        shortcutManager = shortcutManager,
-    )
-
-    @Provides
-    @Singleton
     fun provideBackgroundServices(
         @ApplicationContext context: Context,
         browserStore: Lazy<BrowserStore>,
@@ -131,21 +116,6 @@ object ApplicationModule {
 
     @Provides
     @Singleton
-    fun utils(
-        @ApplicationContext context: Context,
-        browserStore: Lazy<BrowserStore>,
-        useCases: UseCases,
-    ) = Utilities(
-        context = context,
-        store = browserStore,
-        sessionUseCases = useCases.sessionUseCases,
-        searchUseCases = useCases.searchUseCases,
-        tabsUseCases = useCases.tabsUseCases,
-        customTabsUseCases = useCases.customTabsUseCases,
-    )
-
-    @Provides
-    @Singleton
     fun push(
         @ApplicationContext context: Context,
         crashReporter: Lazy<CrashReporter>,
@@ -158,12 +128,12 @@ object ApplicationModule {
     @Singleton
     fun autofillConfiguration(
         @ApplicationContext context: Context,
-        utils: Utilities,
+        publicSuffixList: Lazy<PublicSuffixList>,
         loginsStorage: Lazy<SyncableLoginsStorage>,
         httpClient: Client,
     ) = AutofillConfiguration(
         storage = loginsStorage.get(),
-        publicSuffixList = utils.publicSuffixList,
+        publicSuffixList = publicSuffixList.get(),
         unlockActivity = AutofillUnlockActivity::class.java,
         confirmActivity = AutofillConfirmActivity::class.java,
         searchActivity = AutofillSearchActivity::class.java,

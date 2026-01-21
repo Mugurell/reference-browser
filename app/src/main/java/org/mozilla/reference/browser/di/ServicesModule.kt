@@ -8,6 +8,7 @@ package org.mozilla.reference.browser.di
 
 import android.content.Context
 import android.content.SharedPreferences
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -17,9 +18,9 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import mozilla.components.feature.accounts.FirefoxAccountsAuthFeature
 import mozilla.components.feature.app.links.AppLinksInterceptor
+import mozilla.components.feature.tabs.TabsUseCases
 import org.mozilla.reference.browser.R
 import org.mozilla.reference.browser.components.BackgroundServices
-import org.mozilla.reference.browser.components.UseCases
 import org.mozilla.reference.browser.ext.getPreferenceKey
 import javax.inject.Singleton
 
@@ -33,13 +34,13 @@ class ServicesModule {
     @Singleton
     fun accountsAuthFeature(
         backgroundServices: BackgroundServices,
-        useCases: UseCases,
+        tabsUseCases: Lazy<TabsUseCases>,
     ) = FirefoxAccountsAuthFeature(
         accountManager = backgroundServices.accountManager,
         redirectUrl = BackgroundServices.REDIRECT_URL,
     ) { _, authUrl ->
         MainScope().launch {
-            useCases.tabsUseCases.addTab.invoke(authUrl)
+            tabsUseCases.get().addTab.invoke(authUrl)
         }
     }
 

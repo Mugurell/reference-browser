@@ -12,8 +12,9 @@ import androidx.preference.SwitchPreferenceCompat
 import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy
+import mozilla.components.feature.session.SessionUseCases
+import mozilla.components.feature.session.SettingsUseCases
 import org.mozilla.reference.browser.R
-import org.mozilla.reference.browser.components.UseCases
 import org.mozilla.reference.browser.di.ApplicationPreferences
 import org.mozilla.reference.browser.ext.getPreferenceKey
 import javax.inject.Inject
@@ -22,7 +23,8 @@ import javax.inject.Inject
 class PrivacySettingsFragment : PreferenceFragmentCompat() {
     @Inject @ApplicationPreferences internal lateinit var prefs: SharedPreferences
     @Inject internal lateinit var engine: Engine
-    @Inject internal lateinit var useCases: UseCases
+    @Inject internal lateinit var sessionUseCases: SessionUseCases
+    @Inject internal lateinit var settingsUseCases: SettingsUseCases
 
     override fun onCreatePreferences(
         savedInstanceState: Bundle?,
@@ -51,8 +53,7 @@ class PrivacySettingsFragment : PreferenceFragmentCompat() {
 
         globalPrivacyControl?.onPreferenceChangeListener = getChangeListenerForGPC { enabled ->
             engine.settings.globalPrivacyControlEnabled = enabled
-            useCases.sessionUseCases.reload
-                .invoke()
+            sessionUseCases.reload.invoke()
         }
     }
 
@@ -66,8 +67,7 @@ class PrivacySettingsFragment : PreferenceFragmentCompat() {
     ): OnPreferenceChangeListener =
         OnPreferenceChangeListener { _, value ->
             val policy = createTrackingProtectionPolicy(value as Boolean)
-            useCases.settingsUseCases.updateTrackingProtection
-                .invoke(policy)
+            settingsUseCases.updateTrackingProtection.invoke(policy)
             true
         }
 

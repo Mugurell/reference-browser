@@ -7,10 +7,13 @@ package org.mozilla.reference.browser
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
-import org.mozilla.reference.browser.components.Utilities
+import mozilla.components.feature.intent.processing.IntentProcessor
+import org.mozilla.reference.browser.di.ExternalIntentProcessors
+import org.mozilla.reference.browser.di.InternalIntentProcessors
 import javax.inject.Inject
 
 /**
@@ -18,7 +21,8 @@ import javax.inject.Inject
  */
 @AndroidEntryPoint
 class IntentReceiverActivity : AppCompatActivity() {
-    @Inject internal lateinit var utils: Utilities
+    @Inject @ExternalIntentProcessors internal lateinit var externalIntentProcessors: Lazy<List<IntentProcessor>>
+    @Inject @InternalIntentProcessors internal lateinit var internalIntentProcessors: Lazy<List<IntentProcessor>>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,9 +38,9 @@ class IntentReceiverActivity : AppCompatActivity() {
         intent.flags = intent.flags and Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS.inv()
 
         MainScope().launch {
-            val processor = utils.intentProcessors.firstOrNull { it.process(intent) }
+            val processor = internalIntentProcessors.get().firstOrNull { it.process(intent) }
 
-            val className = if (processor in utils.externalIntentProcessors) {
+            val className = if (processor in externalIntentProcessors.get()) {
                 ExternalAppBrowserActivity::class
             } else {
                 BrowserActivity::class

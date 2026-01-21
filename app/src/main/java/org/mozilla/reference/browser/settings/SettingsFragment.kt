@@ -19,6 +19,7 @@ import androidx.preference.Preference.OnPreferenceChangeListener
 import androidx.preference.Preference.OnPreferenceClickListener
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.concept.engine.Engine
 import mozilla.components.feature.accounts.FirefoxAccountsAuthFeature
@@ -45,8 +46,8 @@ private typealias RBSettings = org.mozilla.reference.browser.settings.Settings
 
 @AndroidEntryPoint
 class SettingsFragment : PreferenceFragmentCompat() {
-    @Inject internal lateinit var engine: Engine
-    @Inject internal lateinit var accountsAuthFeature: FirefoxAccountsAuthFeature
+    @Inject internal lateinit var engine: Lazy<Engine>
+    @Inject internal lateinit var accountsAuthFeature: Lazy<FirefoxAccountsAuthFeature>
     @Inject internal lateinit var backgroundServices: BackgroundServices
 
     interface ActionBarUpdater {
@@ -129,7 +130,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     private fun getClickListenerForSignIn(): OnPreferenceClickListener =
         OnPreferenceClickListener {
-            accountsAuthFeature.beginAuthentication(
+            accountsAuthFeature.get().beginAuthentication(
                 requireContext(),
                 BrowserFxAEntryPoint.HomeMenu,
                 setOf(SCOPE_PROFILE, SCOPE_SYNC),
@@ -179,7 +180,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     private fun getChangeListenerForRemoteDebugging(): OnPreferenceChangeListener =
         OnPreferenceChangeListener { _, newValue ->
-            engine.settings.remoteDebuggingEnabled = newValue as Boolean
+            engine.get().settings.remoteDebuggingEnabled = newValue as Boolean
             true
         }
 

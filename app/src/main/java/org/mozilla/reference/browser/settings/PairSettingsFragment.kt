@@ -12,6 +12,7 @@ import android.view.ViewGroup
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.feature.accounts.FirefoxAccountsAuthFeature
 import mozilla.components.feature.qr.QrFeature
@@ -28,7 +29,7 @@ import javax.inject.Inject
 class PairSettingsFragment :
     Fragment(),
     UserInteractionHandler {
-    @Inject internal lateinit var accountsAuthFeature: FirefoxAccountsAuthFeature
+    @Inject internal lateinit var accountsAuthFeature: Lazy<FirefoxAccountsAuthFeature>
 
     private val qrFeature = ViewBoundFeatureWrapper<QrFeature>()
     private lateinit var requestPermissionLauncher: ActivityResultLauncher<String>
@@ -62,7 +63,7 @@ class PairSettingsFragment :
                     requestPermissionLauncher.launch(permissions[0])
                 },
                 onScanResult = { pairingUrl ->
-                    accountsAuthFeature.beginPairingAuthentication(
+                    accountsAuthFeature.get().beginPairingAuthentication(
                         requireContext(),
                         pairingUrl,
                         BrowserFxAEntryPoint.HomeMenu,

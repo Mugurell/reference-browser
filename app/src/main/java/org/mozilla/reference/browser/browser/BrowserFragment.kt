@@ -73,28 +73,28 @@ class BrowserFragment :
 
         AwesomeBarFeature(awesomeBar, toolbar, engineView)
             .addSearchProvider(
-                browserStore,
-                useCases.searchUseCases.defaultSearch,
-                fetchClient = httpClient,
+                browserStore.get(),
+                searchUseCases.get().defaultSearch,
+                fetchClient = httpClient.get(),
                 mode = SearchSuggestionProvider.Mode.MULTIPLE_SUGGESTIONS,
-                engine = engine,
+                engine = engine.get(),
                 limit = 5,
                 filterExactMatch = true,
             ).addSessionProvider(
                 resources,
-                browserStore,
-                useCases.tabsUseCases.selectTab,
+                browserStore.get(),
+                tabsUseCases.get().selectTab,
             ).addHistoryProvider(
-                historyStorage,
-                useCases.sessionUseCases.loadUrl,
-            ).addClipboardProvider(requireContext(), useCases.sessionUseCases.loadUrl)
+                historyStorage.get(),
+                sessionUseCases.get().loadUrl,
+            ).addClipboardProvider(requireContext(), sessionUseCases.get().loadUrl)
 
         // We cannot really add a `addSyncedTabsProvider` to `AwesomeBarFeature` coz that would create
         // a dependency on feature-syncedtabs (which depends on Sync).
         awesomeBar.addProviders(
             SyncedTabsStorageSuggestionProvider(
                 syncedTabs = backgroundServices.syncedTabsStorage,
-                loadUrlUseCase = useCases.tabsUseCases.addTab,
+                loadUrlUseCase = tabsUseCases.get().addTab,
                 icons = icons,
             ),
         )
@@ -106,7 +106,7 @@ class BrowserFragment :
         TabsToolbarFeature(
             toolbar = toolbar,
             sessionId = sessionId,
-            store = browserStore,
+            store = browserStore.get(),
             showTabs = ::showTabs,
             lifecycleOwner = this,
         )
@@ -115,7 +115,7 @@ class BrowserFragment :
             feature = BrowserThumbnails(
                 requireContext(),
                 engineView,
-                browserStore,
+                browserStore.get(),
             ),
             owner = this,
             view = view,
@@ -124,8 +124,8 @@ class BrowserFragment :
         readerViewFeature.set(
             feature = ReaderViewIntegration(
                 requireContext(),
-                engine,
-                browserStore,
+                engine.get(),
+                browserStore.get(),
                 toolbar,
                 readerViewBar,
                 readerViewAppearanceButton,
@@ -137,7 +137,7 @@ class BrowserFragment :
         webExtToolbarFeature.set(
             feature = WebExtensionToolbarFeature(
                 toolbar = toolbar,
-                store = browserStore,
+                store = browserStore.get(),
             ),
             owner = this,
             view = view,
@@ -145,8 +145,8 @@ class BrowserFragment :
 
         windowFeature.set(
             feature = WindowFeature(
-                store = browserStore,
-                tabsUseCases = useCases.tabsUseCases,
+                store = browserStore.get(),
+                tabsUseCases = tabsUseCases.get(),
             ),
             owner = this,
             view = view,
@@ -168,7 +168,7 @@ class BrowserFragment :
     private fun deleteHistorySuggestion(suggestion: Suggestion) {
         lifecycleScope.launch(Dispatchers.IO) {
             suggestion.description?.let {
-                historyStorage.deleteHistoryMetadataForUrl(it)
+                historyStorage.get().deleteHistoryMetadataForUrl(it)
             }
         }
     }

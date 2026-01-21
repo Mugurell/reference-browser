@@ -24,6 +24,7 @@ import mozilla.components.feature.addons.migration.SupportedAddonsChecker
 import mozilla.components.feature.addons.update.AddonUpdater
 import mozilla.components.feature.addons.update.GlobalAddonDependencyProvider
 import mozilla.components.feature.prompts.file.FileUploadsDirCleaner
+import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.lib.crash.CrashReporter
 import mozilla.components.support.AppServicesInitializer
 import mozilla.components.support.base.log.Log
@@ -36,7 +37,6 @@ import mozilla.components.support.webextensions.WebExtensionSupport
 import org.mozilla.reference.browser.components.Analytics
 import org.mozilla.reference.browser.components.BackgroundServices
 import org.mozilla.reference.browser.components.Push
-import org.mozilla.reference.browser.components.UseCases
 import org.mozilla.reference.browser.push.PushFxaIntegration
 import org.mozilla.reference.browser.push.WebPushEngineIntegration
 import java.util.concurrent.TimeUnit
@@ -48,7 +48,7 @@ open class BrowserApplication : Application() {
     @Inject internal lateinit var browserStore: Lazy<BrowserStore>
     @Inject internal lateinit var httpClient: Lazy<Client>
     @Inject internal lateinit var engine: Lazy<Engine>
-    @Inject internal lateinit var useCases: Lazy<UseCases>
+    @Inject internal lateinit var tabsUseCases: Lazy<TabsUseCases>
     @Inject internal lateinit var backgroundServices: Lazy<BackgroundServices>
     @Inject internal lateinit var addonManager: Lazy<AddonManager>
     @Inject internal lateinit var addonUpdater: Lazy<AddonUpdater>
@@ -91,7 +91,7 @@ open class BrowserApplication : Application() {
             runtime = engine.get(),
             store = browserStore.get(),
             onNewTabOverride = { _, engineSession, url ->
-                val tabId = useCases.get().tabsUseCases.addTab(
+                val tabId = tabsUseCases.get().addTab(
                     url = url,
                     selectTab = true,
                     engineSession = engineSession,
@@ -99,10 +99,10 @@ open class BrowserApplication : Application() {
                 tabId
             },
             onCloseTabOverride = { _, sessionId ->
-                useCases.get().tabsUseCases.removeTab(sessionId)
+                tabsUseCases.get().removeTab(sessionId)
             },
             onSelectTabOverride = { _, sessionId ->
-                useCases.get().tabsUseCases.selectTab(sessionId)
+                tabsUseCases.get().selectTab(sessionId)
             },
             onExtensionsLoaded = { extensions ->
                 addonUpdater.get().registerForFutureUpdates(extensions)
@@ -151,7 +151,7 @@ open class BrowserApplication : Application() {
     @OptIn(DelicateCoroutinesApi::class)
     private fun restoreBrowserState() =
         GlobalScope.launch(Dispatchers.Main) {
-        useCases.get().tabsUseCases.restore(sessionStorage.get())
+        tabsUseCases.get().restore(sessionStorage.get())
 
         // Now that we have restored our previous state (if there's one) let's setup auto saving the state while
         // the app is used.

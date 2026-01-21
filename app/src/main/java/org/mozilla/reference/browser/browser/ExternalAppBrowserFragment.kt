@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import androidx.core.view.isVisible
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.browser.icons.BrowserIcons
 import mozilla.components.browser.toolbar.BrowserToolbar
@@ -20,6 +21,7 @@ import mozilla.components.feature.pwa.ext.putWebAppManifest
 import mozilla.components.feature.pwa.feature.WebAppActivityFeature
 import mozilla.components.feature.pwa.feature.WebAppHideToolbarFeature
 import mozilla.components.feature.pwa.feature.WebAppSiteControlsFeature
+import mozilla.components.feature.tabs.CustomTabsUseCases
 import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import mozilla.components.support.ktx.android.arch.lifecycle.addObservers
@@ -34,8 +36,9 @@ import javax.inject.Inject
 class ExternalAppBrowserFragment :
     BaseBrowserFragment(),
     UserInteractionHandler {
-    @Inject internal lateinit var customTabsStore: CustomTabsServiceStore
-    @Inject internal lateinit var icons: BrowserIcons
+    @Inject internal lateinit var customTabsStore: Lazy<CustomTabsServiceStore>
+    @Inject internal lateinit var customTabsUseCases: Lazy<CustomTabsUseCases>
+    @Inject internal lateinit var icons: Lazy<BrowserIcons>
     private val customTabsIntegration = ViewBoundFeatureWrapper<CustomTabsIntegration>()
     private val windowFeature = ViewBoundFeatureWrapper<CustomTabWindowFeature>()
     private val hideToolbarFeature = ViewBoundFeatureWrapper<WebAppHideToolbarFeature>()
@@ -64,11 +67,11 @@ class ExternalAppBrowserFragment :
         customTabsIntegration.set(
             feature = CustomTabsIntegration(
                 requireContext(),
-                browserStore,
+                browserStore.get(),
                 toolbar,
                 engineView,
-                useCases.sessionUseCases,
-                useCases.customTabsUseCases,
+                sessionUseCases.get(),
+                customTabsUseCases.get(),
                 sessionId!!,
                 activity,
             ),
@@ -79,7 +82,7 @@ class ExternalAppBrowserFragment :
         windowFeature.set(
             feature = CustomTabWindowFeature(
                 requireActivity(),
-                browserStore,
+                browserStore.get(),
                 sessionId,
             ),
             owner = this,
@@ -88,8 +91,8 @@ class ExternalAppBrowserFragment :
 
         hideToolbarFeature.set(
             feature = WebAppHideToolbarFeature(
-                browserStore,
-                customTabsStore,
+                browserStore.get(),
+                customTabsStore.get(),
                 sessionId,
                 manifest,
             ) { toolbarVisible ->
@@ -107,16 +110,16 @@ class ExternalAppBrowserFragment :
             activity.lifecycle.addObservers(
                 WebAppActivityFeature(
                     activity,
-                    icons,
+                    icons.get(),
                     manifest,
                 ),
                 WebAppSiteControlsFeature(
-                    requireContext().applicationContext,
-                    browserStore,
-                    useCases.sessionUseCases.reload,
-                    sessionId,
-                    manifest,
-                    notificationsDelegate = notificationsDelegate,
+                    applicationContext = requireContext().applicationContext,
+                    store = browserStore.get(),
+                    reloadUrlUseCase = sessionUseCases.get().reload,
+                    sessionId = sessionId,
+                    manifest = manifest,
+                    notificationsDelegate = notificationsDelegate.get(),
                 ),
             )
         }
