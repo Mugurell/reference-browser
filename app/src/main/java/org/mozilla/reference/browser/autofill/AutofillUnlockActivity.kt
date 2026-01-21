@@ -12,11 +12,13 @@ import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.feature.autofill.AutofillConfiguration
 import mozilla.components.feature.autofill.ui.AbstractAutofillUnlockActivity
 import mozilla.components.support.ktx.android.view.setupPersistentInsets
-import org.mozilla.reference.browser.ext.components
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class AutofillUnlockActivity : AbstractAutofillUnlockActivity() {
-    override val configuration: AutofillConfiguration by lazy { components.autofillConfiguration }
+    @Inject internal lateinit var autofillConfiguration: AutofillConfiguration
+
+    override val configuration: AutofillConfiguration by lazy { autofillConfiguration }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT))

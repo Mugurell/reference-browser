@@ -17,19 +17,23 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.browser.state.action.WebExtensionAction
+import mozilla.components.browser.state.store.BrowserStore
+import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineView
 import mozilla.components.concept.engine.window.WindowRequest
 import mozilla.components.lib.state.ext.consumeFrom
 import mozilla.components.support.ktx.android.view.setupPersistentInsets
 import org.mozilla.reference.browser.R
-import org.mozilla.reference.browser.ext.components
+import javax.inject.Inject
 
 /**
  * An activity to show the pop up action of a web extension.
  */
 @AndroidEntryPoint
 class WebExtensionActionPopupActivity : AppCompatActivity() {
+    @Inject internal lateinit var engine: Engine
+
     private lateinit var webExtensionId: String
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,7 +61,7 @@ class WebExtensionActionPopupActivity : AppCompatActivity() {
     ): View? =
         when (name) {
             EngineView::class.java.name -> {
-                components.core.engine
+                engine
                 .createView(context, attrs)
                 .asView()
             }
@@ -76,6 +80,7 @@ class WebExtensionActionPopupActivity : AppCompatActivity() {
         EngineSession.Observer {
         private var engineSession: EngineSession? = null
         private lateinit var webExtensionId: String
+        @Inject internal lateinit var browserStore: BrowserStore
 
         private val addonSettingsEngineView: EngineView
             get() = requireView().findViewById<View>(R.id.addonSettingsEngineView) as EngineView
@@ -86,9 +91,7 @@ class WebExtensionActionPopupActivity : AppCompatActivity() {
             savedInstanceState: Bundle?,
         ): View? {
             webExtensionId = requireNotNull(arguments?.getString("web_extension_id"))
-            engineSession = requireContext()
-                .components.core.store.state.extensions[webExtensionId]
-                ?.popupSession
+            engineSession = browserStore.state.extensions[webExtensionId]?.popupSession
 
             return inflater.inflate(R.layout.fragment_add_on_settings, container, false)
         }
@@ -104,7 +107,7 @@ class WebExtensionActionPopupActivity : AppCompatActivity() {
                 addonSettingsEngineView.render(session)
                 consumePopupSession()
             } else {
-                consumeFrom(requireContext().components.core.store) { state ->
+                consumeFrom(browserStore) { state ->
                     state.extensions[webExtensionId]?.let { extState ->
                         extState.popupSession?.let {
                             if (engineSession == null) {
@@ -135,7 +138,7 @@ class WebExtensionActionPopupActivity : AppCompatActivity() {
         }
 
         private fun consumePopupSession() {
-            requireContext().components.core.store.dispatch(
+            browserStore.dispatch(
                 WebExtensionAction.UpdatePopupSessionAction(webExtensionId, popupSession = null),
             )
         }

@@ -13,6 +13,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import mozilla.components.browser.icons.BrowserIcons
 import mozilla.components.browser.thumbnails.BrowserThumbnails
 import mozilla.components.browser.toolbar.BrowserToolbar
 import mozilla.components.concept.awesomebar.AwesomeBar.Suggestion
@@ -27,10 +28,10 @@ import mozilla.components.feature.toolbar.WebExtensionToolbarFeature
 import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import org.mozilla.reference.browser.R
-import org.mozilla.reference.browser.ext.components
-import org.mozilla.reference.browser.ext.requireComponents
+import org.mozilla.reference.browser.components.BackgroundServices
 import org.mozilla.reference.browser.search.AwesomeBarWrapper
 import org.mozilla.reference.browser.tabs.TabsTrayFragment
+import javax.inject.Inject
 
 /**
  * Fragment used for browsing the web within the main app.
@@ -39,6 +40,8 @@ import org.mozilla.reference.browser.tabs.TabsTrayFragment
 class BrowserFragment :
     BaseBrowserFragment(),
     UserInteractionHandler {
+    @Inject internal lateinit var icons: BrowserIcons
+    @Inject internal lateinit var backgroundServices: BackgroundServices
     private val thumbnailsFeature = ViewBoundFeatureWrapper<BrowserThumbnails>()
     private val readerViewFeature = ViewBoundFeatureWrapper<ReaderViewIntegration>()
     private val webExtToolbarFeature = ViewBoundFeatureWrapper<WebExtensionToolbarFeature>()
@@ -70,29 +73,29 @@ class BrowserFragment :
 
         AwesomeBarFeature(awesomeBar, toolbar, engineView)
             .addSearchProvider(
-                requireComponents.core.store,
-                requireComponents.useCases.searchUseCases.defaultSearch,
-                fetchClient = requireComponents.core.client,
+                browserStore,
+                useCases.searchUseCases.defaultSearch,
+                fetchClient = httpClient,
                 mode = SearchSuggestionProvider.Mode.MULTIPLE_SUGGESTIONS,
-                engine = requireComponents.core.engine,
+                engine = engine,
                 limit = 5,
                 filterExactMatch = true,
             ).addSessionProvider(
                 resources,
-                requireComponents.core.store,
-                requireComponents.useCases.tabsUseCases.selectTab,
+                browserStore,
+                useCases.tabsUseCases.selectTab,
             ).addHistoryProvider(
-                requireComponents.core.historyStorage,
-                requireComponents.useCases.sessionUseCases.loadUrl,
-            ).addClipboardProvider(requireContext(), requireComponents.useCases.sessionUseCases.loadUrl)
+                historyStorage,
+                useCases.sessionUseCases.loadUrl,
+            ).addClipboardProvider(requireContext(), useCases.sessionUseCases.loadUrl)
 
         // We cannot really add a `addSyncedTabsProvider` to `AwesomeBarFeature` coz that would create
         // a dependency on feature-syncedtabs (which depends on Sync).
         awesomeBar.addProviders(
             SyncedTabsStorageSuggestionProvider(
-                requireComponents.backgroundServices.syncedTabsStorage,
-                requireComponents.useCases.tabsUseCases.addTab,
-                requireComponents.core.icons,
+                syncedTabs = backgroundServices.syncedTabsStorage,
+                loadUrlUseCase = useCases.tabsUseCases.addTab,
+                icons = icons,
             ),
         )
         awesomeBar.setOnRemoveSuggestionButtonClicked {
@@ -103,7 +106,7 @@ class BrowserFragment :
         TabsToolbarFeature(
             toolbar = toolbar,
             sessionId = sessionId,
-            store = requireComponents.core.store,
+            store = browserStore,
             showTabs = ::showTabs,
             lifecycleOwner = this,
         )
@@ -112,7 +115,7 @@ class BrowserFragment :
             feature = BrowserThumbnails(
                 requireContext(),
                 engineView,
-                requireComponents.core.store,
+                browserStore,
             ),
             owner = this,
             view = view,
@@ -121,8 +124,8 @@ class BrowserFragment :
         readerViewFeature.set(
             feature = ReaderViewIntegration(
                 requireContext(),
-                requireComponents.core.engine,
-                requireComponents.core.store,
+                engine,
+                browserStore,
                 toolbar,
                 readerViewBar,
                 readerViewAppearanceButton,
@@ -133,8 +136,8 @@ class BrowserFragment :
 
         webExtToolbarFeature.set(
             feature = WebExtensionToolbarFeature(
-                toolbar,
-                requireContext().components.core.store,
+                toolbar = toolbar,
+                store = browserStore,
             ),
             owner = this,
             view = view,
@@ -142,8 +145,8 @@ class BrowserFragment :
 
         windowFeature.set(
             feature = WindowFeature(
-                store = requireComponents.core.store,
-                tabsUseCases = requireComponents.useCases.tabsUseCases,
+                store = browserStore,
+                tabsUseCases = useCases.tabsUseCases,
             ),
             owner = this,
             view = view,
@@ -165,7 +168,7 @@ class BrowserFragment :
     private fun deleteHistorySuggestion(suggestion: Suggestion) {
         lifecycleScope.launch(Dispatchers.IO) {
             suggestion.description?.let {
-                requireComponents.core.historyStorage.deleteHistoryMetadataForUrl(it)
+                historyStorage.deleteHistoryMetadataForUrl(it)
             }
         }
     }

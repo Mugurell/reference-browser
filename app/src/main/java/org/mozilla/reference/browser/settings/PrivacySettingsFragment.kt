@@ -4,18 +4,26 @@
 
 package org.mozilla.reference.browser.settings
 
+import android.content.SharedPreferences
 import android.os.Bundle
 import androidx.preference.Preference.OnPreferenceChangeListener
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import dagger.hilt.android.AndroidEntryPoint
+import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession.TrackingProtectionPolicy
 import org.mozilla.reference.browser.R
+import org.mozilla.reference.browser.components.UseCases
+import org.mozilla.reference.browser.di.ApplicationPreferences
 import org.mozilla.reference.browser.ext.getPreferenceKey
-import org.mozilla.reference.browser.ext.requireComponents
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class PrivacySettingsFragment : PreferenceFragmentCompat() {
+    @Inject @ApplicationPreferences internal lateinit var prefs: SharedPreferences
+    @Inject internal lateinit var engine: Engine
+    @Inject internal lateinit var useCases: UseCases
+
     override fun onCreatePreferences(
         savedInstanceState: Bundle?,
         rootKey: String?,
@@ -35,15 +43,15 @@ class PrivacySettingsFragment : PreferenceFragmentCompat() {
 
         prefTelemetry?.onPreferenceChangeListener = getChangeListenerForTelemetry()
         prefTrackingProtectionNormal?.onPreferenceChangeListener = getChangeListenerForTrackingProtection { enabled ->
-            requireComponents.core.createTrackingProtectionPolicy(normalMode = enabled)
+            createTrackingProtectionPolicy(requireContext(), prefs, normalMode = enabled)
         }
         prefTrackingProtectionPrivate?.onPreferenceChangeListener = getChangeListenerForTrackingProtection { enabled ->
-            requireComponents.core.createTrackingProtectionPolicy(privateMode = enabled)
+            createTrackingProtectionPolicy(requireContext(), prefs, privateMode = enabled)
         }
 
         globalPrivacyControl?.onPreferenceChangeListener = getChangeListenerForGPC { enabled ->
-            requireComponents.core.engine.settings.globalPrivacyControlEnabled = enabled
-            requireComponents.useCases.sessionUseCases.reload
+            engine.settings.globalPrivacyControlEnabled = enabled
+            useCases.sessionUseCases.reload
                 .invoke()
         }
     }
@@ -58,7 +66,7 @@ class PrivacySettingsFragment : PreferenceFragmentCompat() {
     ): OnPreferenceChangeListener =
         OnPreferenceChangeListener { _, value ->
             val policy = createTrackingProtectionPolicy(value as Boolean)
-            requireComponents.useCases.settingsUseCases.updateTrackingProtection
+            useCases.settingsUseCases.updateTrackingProtection
                 .invoke(policy)
             true
         }

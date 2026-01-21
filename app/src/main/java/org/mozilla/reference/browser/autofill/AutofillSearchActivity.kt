@@ -9,11 +9,13 @@ import android.view.ViewGroup
 import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.feature.autofill.AutofillConfiguration
 import mozilla.components.feature.autofill.ui.AbstractAutofillSearchActivity
-import org.mozilla.reference.browser.ext.components
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class AutofillSearchActivity : AbstractAutofillSearchActivity() {
-    override val configuration: AutofillConfiguration by lazy { components.autofillConfiguration }
+    @Inject internal lateinit var autofillConfiguration: AutofillConfiguration
+
+    override val configuration: AutofillConfiguration by lazy { autofillConfiguration }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -9,20 +9,25 @@ package org.mozilla.reference.browser
 import android.content.Context
 import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+import dagger.hilt.android.qualifiers.ApplicationContext
 import mozilla.components.browser.errorpages.ErrorPages
 import mozilla.components.browser.errorpages.ErrorType
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.request.RequestInterceptor
-import org.mozilla.reference.browser.ext.components
+import org.mozilla.reference.browser.components.Services
 import org.mozilla.reference.browser.tabs.PrivatePage
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * NB, and FIXME: this class is consumed by a 'Core' component group, but itself relies on 'firefoxAccountsFeature'
  * component; this creates a circular dependency, since firefoxAccountsFeature relies on tabsUseCases
  * which in turn needs 'core' itself.
  */
-class AppRequestInterceptor(
-    private val context: Context,
+@Singleton
+class AppRequestInterceptor @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    private val services: Services,
 ) : RequestInterceptor {
     override fun onLoadRequest(
         engineSession: EngineSession,
@@ -49,7 +54,7 @@ class AppRequestInterceptor(
             }
 
             else -> {
-                context.components.services.accountsAuthFeature.interceptor.onLoadRequest(
+                services.accountsAuthFeature.interceptor.onLoadRequest(
                     engineSession,
                     uri,
                     lastUri,
@@ -58,7 +63,7 @@ class AppRequestInterceptor(
                     isRedirect,
                     isDirectNavigation,
                     isSubframeRequest,
-                ) ?: context.components.services.appLinksInterceptor.onLoadRequest(
+                ) ?: services.appLinksInterceptor.onLoadRequest(
                     engineSession,
                     uri,
                     lastUri,

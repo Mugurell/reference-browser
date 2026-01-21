@@ -5,6 +5,7 @@
 package org.mozilla.reference.browser.components
 
 import android.content.Context
+import dagger.Lazy
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.concept.engine.Engine
 import mozilla.components.feature.contextmenu.ContextMenuUseCases
@@ -23,49 +24,49 @@ import mozilla.components.feature.tabs.TabsUseCases
  */
 class UseCases(
     private val context: Context,
-    private val engine: Engine,
-    private val store: BrowserStore,
-    private val shortcutManager: WebAppShortcutManager,
+    private val engine: Lazy<Engine>,
+    private val store: Lazy<BrowserStore>,
+    private val shortcutManager: Lazy<WebAppShortcutManager>,
 ) {
     /**
      * Use cases that provide engine interactions for a given browser session.
      */
-    val sessionUseCases by lazy { SessionUseCases(store) }
+    val sessionUseCases by lazy { SessionUseCases(store.get()) }
 
     /**
      * Use cases that provide tab management.
      */
-    val tabsUseCases: TabsUseCases by lazy { TabsUseCases(store) }
+    val tabsUseCases: TabsUseCases by lazy { TabsUseCases(store.get()) }
 
     /**
      * Use cases that provide search engine integration.
      */
     val searchUseCases by lazy {
-        SearchUseCases(store, tabsUseCases, sessionUseCases)
+        SearchUseCases(store.get(), tabsUseCases, sessionUseCases)
     }
 
     /**
      * Use cases that provide settings management.
      */
-    val settingsUseCases by lazy { SettingsUseCases(engine, store) }
+    val settingsUseCases by lazy { SettingsUseCases(engine.get(), store.get()) }
 
     /**
      * Use cases that provide shortcut and progressive web app management.
      */
-    val webAppUseCases by lazy { WebAppUseCases(context, store, shortcutManager) }
+    val webAppUseCases by lazy { WebAppUseCases(context, store.get(), shortcutManager.get()) }
 
     /**
      * Uses cases that provides context menu
      */
-    val contextMenuUseCases: ContextMenuUseCases by lazy { ContextMenuUseCases(store) }
+    val contextMenuUseCases: ContextMenuUseCases by lazy { ContextMenuUseCases(store.get()) }
 
     /**
      * Use cases related to the downloads feature.
      */
-    val downloadsUseCases: DownloadsUseCases by lazy { DownloadsUseCases(store, context) }
+    val downloadsUseCases: DownloadsUseCases by lazy { DownloadsUseCases(store.get(), context) }
 
     /**
      * Use cases related to Custom Tabs.
      */
-    val customTabsUseCases: CustomTabsUseCases by lazy { CustomTabsUseCases(store, sessionUseCases.loadUrl) }
+    val customTabsUseCases: CustomTabsUseCases by lazy { CustomTabsUseCases(store.get(), sessionUseCases.loadUrl) }
 }

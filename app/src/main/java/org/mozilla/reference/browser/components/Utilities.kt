@@ -5,6 +5,7 @@
 package org.mozilla.reference.browser.components
 
 import android.content.Context
+import dagger.Lazy
 import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.feature.customtabs.CustomTabIntentProcessor
 import mozilla.components.feature.intent.processing.TabIntentProcessor
@@ -21,7 +22,7 @@ import mozilla.components.lib.publicsuffixlist.PublicSuffixList
  */
 class Utilities(
     private val context: Context,
-    private val store: BrowserStore,
+    private val store: Lazy<BrowserStore>,
     private val sessionUseCases: SessionUseCases,
     private val searchUseCases: SearchUseCases,
     private val tabsUseCases: TabsUseCases,
@@ -37,7 +38,7 @@ class Utilities(
                 context.resources,
             ),
             WebAppIntentProcessor(
-                store,
+                store.get(),
                 customTabsUseCases.addWebApp,
                 sessionUseCases.loadUrl,
                 ManifestStorage(context),

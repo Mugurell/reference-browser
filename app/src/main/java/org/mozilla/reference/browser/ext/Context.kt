@@ -15,7 +15,6 @@ import androidx.annotation.StringRes
 import mozilla.components.support.base.log.Log
 import mozilla.components.support.base.log.Log.Priority.WARN
 import org.mozilla.reference.browser.BrowserApplication
-import org.mozilla.reference.browser.Components
 import org.mozilla.reference.browser.R
 
 /**
@@ -23,12 +22,6 @@ import org.mozilla.reference.browser.R
  */
 val Context.application: BrowserApplication
     get() = applicationContext as BrowserApplication
-
-/**
- * Get the requireComponents of this application.
- */
-val Context.components: Components
-    get() = application.components
 
 fun Context.getPreferenceKey(
     @StringRes resourceId: Int,
