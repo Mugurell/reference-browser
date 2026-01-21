@@ -16,14 +16,12 @@ import mozilla.components.feature.downloads.DownloadEstimator
 import mozilla.components.feature.downloads.FileSizeFormatter
 import mozilla.components.feature.downloads.PackageNameProvider
 import mozilla.components.support.base.android.NotificationsDelegate
-import org.mozilla.reference.browser.components.UseCases
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class DownloadService : AbstractFetchDownloadService() {
     @Inject internal lateinit var client: Client
     @Inject internal lateinit var browserStore: BrowserStore
-    @Inject internal lateinit var useCases: UseCases
 
     // Cannot get this directly injected in protected properties from superclass.
     // Hilt error: Dagger injector does not have access to kotlin protected fields.

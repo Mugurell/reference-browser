@@ -23,11 +23,11 @@ import mozilla.components.browser.tabstray.TabsTrayStyling
 import mozilla.components.browser.tabstray.ViewHolderProvider
 import mozilla.components.browser.thumbnails.loader.ThumbnailLoader
 import mozilla.components.browser.thumbnails.storage.ThumbnailStorage
+import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.feature.tabs.tabstray.TabsFeature
 import mozilla.components.support.base.feature.UserInteractionHandler
 import org.mozilla.reference.browser.R
 import org.mozilla.reference.browser.browser.BrowserFragment
-import org.mozilla.reference.browser.components.UseCases
 import javax.inject.Inject
 
 /**
@@ -39,7 +39,7 @@ class TabsTrayFragment :
     UserInteractionHandler {
     @Inject internal lateinit var browserStore: BrowserStore
     @Inject internal lateinit var thumbnailStorage: ThumbnailStorage
-    @Inject internal lateinit var useCases: UseCases
+    @Inject internal lateinit var tabsUseCases: TabsUseCases
 
     private var tabsFeature: TabsFeature? = null
 
@@ -119,7 +119,7 @@ class TabsTrayFragment :
                     tab: TabSessionState,
                     source: String?,
                 ) {
-                    useCases.tabsUseCases.selectTab(tab.id)
+                    tabsUseCases.selectTab(tab.id)
                     closeTabsTray()
                 }
 
@@ -127,7 +127,7 @@ class TabsTrayFragment :
                     tab: TabSessionState,
                     source: String?,
                 ) {
-                    useCases.tabsUseCases.removeTab(tab.id)
+                    tabsUseCases.removeTab(tab.id)
                 }
             },
         )
@@ -137,7 +137,7 @@ class TabsTrayFragment :
         tabsTray.adapter = tabsAdapter
 
         TabsTouchHelper {
-            useCases.tabsUseCases.removeTab(it.id)
+            tabsUseCases.removeTab(it.id)
         }.attachToRecyclerView(tabsTray)
 
         return tabsAdapter

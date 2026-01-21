@@ -6,9 +6,9 @@ package org.mozilla.reference.browser.tabs
 
 import android.content.Context
 import android.util.AttributeSet
+import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.feature.tabs.tabstray.TabsFeature
 import org.mozilla.reference.browser.R
-import org.mozilla.reference.browser.components.UseCases
 import javax.inject.Inject
 import mozilla.components.ui.icons.R as iconsR
 
@@ -18,7 +18,7 @@ class TabsToolbar
     context: Context,
     attrs: AttributeSet? = null,
 ) : androidx.appcompat.widget.Toolbar(context, attrs) {
-    @Inject internal lateinit var useCases: UseCases
+    @Inject internal lateinit var tabsUseCases: TabsUseCases
 
     private var tabsFeature: TabsFeature? = null
     private var isPrivateTray = false
@@ -32,7 +32,7 @@ class TabsToolbar
         }
         inflateMenu(R.menu.tabstray_menu)
         setOnMenuItemClickListener {
-            val tabsUseCases = useCases.tabsUseCases
+            val tabsUseCases = tabsUseCases
             when (it.itemId) {
                 R.id.newTab -> {
                     when (isPrivateTray) {
