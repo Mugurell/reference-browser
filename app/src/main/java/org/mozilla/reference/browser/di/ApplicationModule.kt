@@ -64,7 +64,6 @@ import org.mozilla.reference.browser.autofill.AutofillUnlockActivity
 import org.mozilla.reference.browser.components.Analytics
 import org.mozilla.reference.browser.components.BackgroundServices
 import org.mozilla.reference.browser.components.Push
-import org.mozilla.reference.browser.components.Services
 import org.mozilla.reference.browser.components.UseCases
 import org.mozilla.reference.browser.components.Utilities
 import org.mozilla.reference.browser.downloads.DownloadService
@@ -143,18 +142,6 @@ object ApplicationModule {
         searchUseCases = useCases.searchUseCases,
         tabsUseCases = useCases.tabsUseCases,
         customTabsUseCases = useCases.customTabsUseCases,
-    )
-
-    @Provides
-    @Singleton
-    fun services(
-        @ApplicationContext context: Context,
-        backgroundServices: BackgroundServices,
-        useCases: UseCases,
-    ) = Services(
-        context = context,
-        accountManager = backgroundServices.accountManager,
-        tabsUseCases = useCases.tabsUseCases,
     )
 
     @Provides

@@ -21,6 +21,7 @@ import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.concept.engine.Engine
+import mozilla.components.feature.accounts.FirefoxAccountsAuthFeature
 import mozilla.components.service.fxa.manager.SCOPE_PROFILE
 import mozilla.components.service.fxa.manager.SCOPE_SYNC
 import mozilla.components.support.ktx.android.view.showKeyboard
@@ -35,7 +36,6 @@ import org.mozilla.reference.browser.R.string.pref_key_remote_debugging
 import org.mozilla.reference.browser.R.string.pref_key_sign_in
 import org.mozilla.reference.browser.autofill.AutofillPreference
 import org.mozilla.reference.browser.components.BackgroundServices
-import org.mozilla.reference.browser.components.Services
 import org.mozilla.reference.browser.ext.getPreferenceKey
 import org.mozilla.reference.browser.sync.BrowserFxAEntryPoint
 import javax.inject.Inject
@@ -46,7 +46,7 @@ private typealias RBSettings = org.mozilla.reference.browser.settings.Settings
 @AndroidEntryPoint
 class SettingsFragment : PreferenceFragmentCompat() {
     @Inject internal lateinit var engine: Engine
-    @Inject internal lateinit var services: Services
+    @Inject internal lateinit var accountsAuthFeature: FirefoxAccountsAuthFeature
     @Inject internal lateinit var backgroundServices: BackgroundServices
 
     interface ActionBarUpdater {
@@ -129,7 +129,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     private fun getClickListenerForSignIn(): OnPreferenceClickListener =
         OnPreferenceClickListener {
-            services.accountsAuthFeature.beginAuthentication(
+            accountsAuthFeature.beginAuthentication(
                 requireContext(),
                 BrowserFxAEntryPoint.HomeMenu,
                 setOf(SCOPE_PROFILE, SCOPE_SYNC),
