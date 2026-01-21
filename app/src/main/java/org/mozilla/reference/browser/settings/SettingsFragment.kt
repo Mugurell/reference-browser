@@ -20,6 +20,7 @@ import androidx.preference.Preference.OnPreferenceClickListener
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import dagger.hilt.android.AndroidEntryPoint
+import mozilla.components.concept.engine.Engine
 import mozilla.components.service.fxa.manager.SCOPE_PROFILE
 import mozilla.components.service.fxa.manager.SCOPE_SYNC
 import mozilla.components.support.ktx.android.view.showKeyboard
@@ -33,15 +34,21 @@ import org.mozilla.reference.browser.R.string.pref_key_privacy
 import org.mozilla.reference.browser.R.string.pref_key_remote_debugging
 import org.mozilla.reference.browser.R.string.pref_key_sign_in
 import org.mozilla.reference.browser.autofill.AutofillPreference
+import org.mozilla.reference.browser.components.BackgroundServices
+import org.mozilla.reference.browser.components.Services
 import org.mozilla.reference.browser.ext.getPreferenceKey
-import org.mozilla.reference.browser.ext.requireComponents
 import org.mozilla.reference.browser.sync.BrowserFxAEntryPoint
+import javax.inject.Inject
 import kotlin.system.exitProcess
 
 private typealias RBSettings = org.mozilla.reference.browser.settings.Settings
 
 @AndroidEntryPoint
 class SettingsFragment : PreferenceFragmentCompat() {
+    @Inject internal lateinit var engine: Engine
+    @Inject internal lateinit var services: Services
+    @Inject internal lateinit var backgroundServices: BackgroundServices
+
     interface ActionBarUpdater {
         fun updateTitle(titleResId: Int)
     }
@@ -83,7 +90,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         val preferenceCustomAddons = findPreference<Preference>(customAddonsKey)
         val preferenceAutofill = findPreference<AutofillPreference>(autofillPreferenceKey)
 
-        val accountManager = requireComponents.backgroundServices.accountManager
+        val accountManager = backgroundServices.accountManager
         if (accountManager.authenticatedAccount() != null) {
             preferenceSignIn?.isVisible = false
             preferencePairSignIn?.isVisible = false
@@ -122,7 +129,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     private fun getClickListenerForSignIn(): OnPreferenceClickListener =
         OnPreferenceClickListener {
-            requireComponents.services.accountsAuthFeature.beginAuthentication(
+            services.accountsAuthFeature.beginAuthentication(
                 requireContext(),
                 BrowserFxAEntryPoint.HomeMenu,
                 setOf(SCOPE_PROFILE, SCOPE_SYNC),
@@ -172,7 +179,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
 
     private fun getChangeListenerForRemoteDebugging(): OnPreferenceChangeListener =
         OnPreferenceChangeListener { _, newValue ->
-            requireComponents.core.engine.settings.remoteDebuggingEnabled = newValue as Boolean
+            engine.settings.remoteDebuggingEnabled = newValue as Boolean
             true
         }
 

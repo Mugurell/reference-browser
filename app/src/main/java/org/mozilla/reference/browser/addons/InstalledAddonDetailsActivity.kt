@@ -19,12 +19,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import mozilla.components.feature.addons.Addon
+import mozilla.components.feature.addons.AddonManager
 import mozilla.components.feature.addons.AddonManagerException
 import mozilla.components.feature.addons.ui.translateName
 import mozilla.components.support.ktx.android.view.setupPersistentInsets
 import mozilla.components.support.utils.ext.getParcelableExtraCompat
 import org.mozilla.reference.browser.R
-import org.mozilla.reference.browser.ext.components
+import javax.inject.Inject
 import mozilla.components.feature.addons.R as addonsR
 
 /**
@@ -32,6 +33,8 @@ import mozilla.components.feature.addons.R as addonsR
  */
 @AndroidEntryPoint
 class InstalledAddonDetailsActivity : AppCompatActivity() {
+    @Inject internal lateinit var addonManager: AddonManager
+
     private val scope = CoroutineScope(Dispatchers.IO)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,8 +55,7 @@ class InstalledAddonDetailsActivity : AppCompatActivity() {
     private fun bindAddon(addon: Addon) {
         scope.launch {
             try {
-                val addons = baseContext.components.core.addonManager
-                    .getAddons()
+                val addons = addonManager.getAddons()
                 scope.launch(Dispatchers.Main) {
                     addons.find { addon.id == it.id }.let {
                         if (it == null) {
@@ -97,14 +99,14 @@ class InstalledAddonDetailsActivity : AppCompatActivity() {
         switch.setState(addon.isEnabled())
         switch.setOnCheckedChangeListener { _, isChecked ->
             if (isChecked) {
-                this.components.core.addonManager.enableAddon(
+                addonManager.enableAddon(
                     addon,
                     onSuccess = {
                         switch.setState(true)
                     },
                 )
             } else {
-                this.components.core.addonManager.disableAddon(
+                addonManager.disableAddon(
                     addon,
                     onSuccess = {
                         switch.setState(false)
@@ -145,7 +147,7 @@ class InstalledAddonDetailsActivity : AppCompatActivity() {
         val switch = findViewById<SwitchCompat>(R.id.allow_in_private_browsing_switch)
         switch.isChecked = addon.isAllowedInPrivateBrowsing()
         switch.setOnCheckedChangeListener { _, isChecked ->
-            this.components.core.addonManager.setAddonAllowedInPrivateBrowsing(
+            addonManager.setAddonAllowedInPrivateBrowsing(
                 addon,
                 isChecked,
                 onSuccess = {
@@ -157,7 +159,7 @@ class InstalledAddonDetailsActivity : AppCompatActivity() {
 
     private fun bindRemoveButton(addon: Addon) {
         findViewById<View>(R.id.remove_add_on).setOnClickListener {
-            this.components.core.addonManager.uninstallAddon(
+            addonManager.uninstallAddon(
                 addon,
                 onSuccess = {
                     finish()

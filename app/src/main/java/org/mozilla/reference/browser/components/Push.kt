@@ -6,6 +6,7 @@ package org.mozilla.reference.browser.components
 
 import android.annotation.SuppressLint
 import android.content.Context
+import dagger.Lazy
 import mozilla.components.feature.push.AutoPushFeature
 import mozilla.components.feature.push.PushConfig
 import mozilla.components.lib.crash.CrashReporter
@@ -19,7 +20,7 @@ import org.mozilla.reference.browser.push.FirebasePush
 @SuppressLint("DiscouragedApi")
 class Push(
     context: Context,
-    crashReporter: CrashReporter,
+    crashReporter: Lazy<CrashReporter>,
 ) {
     val feature by lazy {
         pushConfig?.let { config ->
@@ -27,7 +28,7 @@ class Push(
                 context = context,
                 service = pushService,
                 config = config,
-                crashReporter = crashReporter,
+                crashReporter = crashReporter.get(),
             )
         }
     }

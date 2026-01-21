@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import dagger.hilt.android.qualifiers.ApplicationContext
 import mozilla.components.lib.crash.CrashReporter
 import mozilla.components.lib.crash.sentry.SentryService
 import mozilla.components.lib.crash.service.CrashReporterService
@@ -19,13 +20,14 @@ import org.mozilla.geckoview.BuildConfig.MOZ_UPDATE_CHANNEL
 import org.mozilla.reference.browser.BrowserApplication
 import org.mozilla.reference.browser.BuildConfig
 import org.mozilla.reference.browser.R
+import javax.inject.Inject
 
 /**
  * Component group for all functionality related to analytics e.g. crash
  * reporting and telemetry.
  */
-class Analytics(
-    private val context: Context,
+class Analytics @Inject constructor(
+    @param:ApplicationContext private val context: Context,
 ) {
     /**
      * A generic crash reporter component configured to use both Sentry and Socorro.

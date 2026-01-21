@@ -18,21 +18,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import mozilla.components.browser.state.selector.selectedTab
+import mozilla.components.browser.state.store.BrowserStore
+import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.lib.state.observeAsState
-import org.mozilla.reference.browser.compose.browserStore
-import org.mozilla.reference.browser.compose.sessionUseCases
 
+/**
+ * The toolbar used to do internet searches, load new URLs and control the current website.
+ *
+ * @param browserStore [BrowserStore] used for observing the browsing details.
+ * @param sessionUseCases [SessionUseCases] for interacting with the current session.
+ */
 @Composable
-fun BrowserToolbar() {
-    val url: String? by browserStore().observeAsState { state -> state.selectedTab?.content?.url }
+fun BrowserToolbar(
+    browserStore: BrowserStore,
+    sessionUseCases: SessionUseCases,
+) {
+    val url: String? by browserStore.observeAsState { state -> state.selectedTab?.content?.url }
     val editMode = remember { mutableStateOf(false) }
-    val useCases = sessionUseCases()
 
     if (editMode.value) {
         BrowserEditToolbar(
             url = url ?: "<empty>",
             onUrlCommitted = { text ->
-                useCases.loadUrl(text)
+                sessionUseCases.loadUrl(text)
                 editMode.value = false
             },
         )

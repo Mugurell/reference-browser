@@ -15,7 +15,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.lib.crash.CrashReporter
 import mozilla.components.lib.crash.ui.AbstractCrashListFragment
 import mozilla.components.support.ktx.android.view.setupPersistentInsets
-import org.mozilla.reference.browser.ext.requireComponents
+import org.mozilla.reference.browser.components.Analytics
+import javax.inject.Inject
 
 /**
  * A simple activity whose only purpose is to load the [CrashListFragment].
@@ -39,7 +40,9 @@ class CrashListActivity : AppCompatActivity() {
  */
 @AndroidEntryPoint
 class CrashListFragment : AbstractCrashListFragment() {
-    override val reporter: CrashReporter by lazy { requireComponents.analytics.crashReporter }
+    @Inject internal lateinit var analytics: Analytics
+
+    override val reporter: CrashReporter by lazy { analytics.crashReporter }
 
     override fun onCrashServiceSelected(url: String) {
         val intent = Intent(Intent.ACTION_VIEW).apply {

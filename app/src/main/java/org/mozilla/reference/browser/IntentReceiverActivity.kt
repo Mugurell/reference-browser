@@ -10,10 +10,16 @@ import androidx.appcompat.app.AppCompatActivity
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
-import org.mozilla.reference.browser.ext.components
+import org.mozilla.reference.browser.components.Utilities
+import javax.inject.Inject
 
+/**
+ * The launcher activity.
+ */
 @AndroidEntryPoint
 class IntentReceiverActivity : AppCompatActivity() {
+    @Inject internal lateinit var utils: Utilities
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val intent = intent?.let { Intent(it) } ?: Intent()
@@ -26,8 +32,6 @@ class IntentReceiverActivity : AppCompatActivity() {
         // LauncherActivity is started with the "excludeFromRecents" flag (set in manifest). We
         // do not want to propagate this flag from the launcher activity to the browser.
         intent.flags = intent.flags and Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS.inv()
-
-        val utils = components.utils
 
         MainScope().launch {
             val processor = utils.intentProcessors.firstOrNull { it.process(intent) }

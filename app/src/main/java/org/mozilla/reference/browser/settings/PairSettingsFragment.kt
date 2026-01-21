@@ -20,13 +20,16 @@ import mozilla.components.service.fxa.manager.SCOPE_SYNC
 import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import org.mozilla.reference.browser.R
-import org.mozilla.reference.browser.ext.requireComponents
+import org.mozilla.reference.browser.components.Services
 import org.mozilla.reference.browser.sync.BrowserFxAEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class PairSettingsFragment :
     Fragment(),
     UserInteractionHandler {
+    @Inject internal lateinit var services: Services
+
     private val qrFeature = ViewBoundFeatureWrapper<QrFeature>()
     private lateinit var requestPermissionLauncher: ActivityResultLauncher<String>
 
@@ -59,7 +62,7 @@ class PairSettingsFragment :
                     requestPermissionLauncher.launch(permissions[0])
                 },
                 onScanResult = { pairingUrl ->
-                    requireComponents.services.accountsAuthFeature.beginPairingAuthentication(
+                    services.accountsAuthFeature.beginPairingAuthentication(
                         requireContext(),
                         pairingUrl,
                         BrowserFxAEntryPoint.HomeMenu,
