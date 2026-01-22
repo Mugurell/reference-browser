@@ -11,13 +11,17 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
+import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.browser.storage.sync.Tab
 import mozilla.components.feature.syncedtabs.SyncedTabsFeature
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import org.mozilla.reference.browser.R
-import org.mozilla.reference.browser.ext.components
+import org.mozilla.reference.browser.components.BackgroundServices
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class SyncedTabsFragment : Fragment() {
+    @Inject internal lateinit var backgroundServices: BackgroundServices
     private val syncedTabsFeature = ViewBoundFeatureWrapper<SyncedTabsFeature>()
 
     override fun onCreateView(
@@ -31,8 +35,6 @@ class SyncedTabsFragment : Fragment() {
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
-
-        val backgroundServices = requireContext().components.backgroundServices
 
         syncedTabsFeature.set(
             feature = SyncedTabsFeature(

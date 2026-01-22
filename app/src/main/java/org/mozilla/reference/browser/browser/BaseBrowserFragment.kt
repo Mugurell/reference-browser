@@ -19,25 +19,40 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import dagger.Lazy
+import dagger.hilt.android.AndroidEntryPoint
+import mozilla.components.browser.engine.gecko.permission.GeckoSitePermissionsStorage
 import mozilla.components.browser.state.selector.selectedTab
+import mozilla.components.browser.state.store.BrowserStore
+import mozilla.components.browser.storage.sync.PlacesHistoryStorage
 import mozilla.components.browser.toolbar.BrowserToolbar
 import mozilla.components.compose.browser.toolbar.BrowserToolbar
+import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineView
+import mozilla.components.concept.fetch.Client
 import mozilla.components.feature.app.links.AppLinksFeature
+import mozilla.components.feature.contextmenu.ContextMenuUseCases
 import mozilla.components.feature.downloads.DownloadsFeature
+import mozilla.components.feature.downloads.DownloadsUseCases
 import mozilla.components.feature.downloads.manager.FetchDownloadManager
 import mozilla.components.feature.downloads.temporary.ShareResourceFeature
 import mozilla.components.feature.findinpage.view.FindInPageBar
 import mozilla.components.feature.findinpage.view.FindInPageView
 import mozilla.components.feature.media.fullscreen.MediaSessionFullscreenFeature
 import mozilla.components.feature.prompts.PromptFeature
+import mozilla.components.feature.prompts.file.FileUploadsDirCleaner
+import mozilla.components.feature.pwa.WebAppUseCases
+import mozilla.components.feature.search.SearchUseCases
 import mozilla.components.feature.session.FullScreenFeature
 import mozilla.components.feature.session.ScreenOrientationFeature
 import mozilla.components.feature.session.SessionFeature
+import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.session.SwipeRefreshFeature
 import mozilla.components.feature.sitepermissions.SitePermissionsFeature
+import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.feature.tabs.WindowFeature
 import mozilla.components.feature.webauthn.WebAuthnFeature
+import mozilla.components.support.base.android.NotificationsDelegate
 import mozilla.components.support.base.feature.ActivityResultHandler
 import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
@@ -52,9 +67,9 @@ import org.mozilla.reference.browser.R
 import org.mozilla.reference.browser.addons.WebExtensionPromptFeature
 import org.mozilla.reference.browser.downloads.DownloadService
 import org.mozilla.reference.browser.ext.getPreferenceKey
-import org.mozilla.reference.browser.ext.requireComponents
 import org.mozilla.reference.browser.pip.PictureInPictureIntegration
 import org.mozilla.reference.browser.tabs.LastTabFeature
+import javax.inject.Inject
 
 private const val BOTTOM_TOOLBAR_HEIGHT = 0
 
@@ -63,10 +78,25 @@ private const val BOTTOM_TOOLBAR_HEIGHT = 0
  * This class only contains shared code focused on the main browsing content.
  * UI code specific to the app or to custom tabs can be found in the subclasses.
  */
+@AndroidEntryPoint
 abstract class BaseBrowserFragment :
     Fragment(),
     UserInteractionHandler,
     ActivityResultHandler {
+    @Inject internal lateinit var browserStore: Lazy<BrowserStore>
+    @Inject internal lateinit var sessionUseCases: Lazy<SessionUseCases>
+    @Inject internal lateinit var searchUseCases: Lazy<SearchUseCases>
+    @Inject internal lateinit var tabsUseCases: Lazy<TabsUseCases>
+    @Inject internal lateinit var downloadsUseCases: Lazy<DownloadsUseCases>
+    @Inject internal lateinit var contextMenuUseCases: Lazy<ContextMenuUseCases>
+    @Inject internal lateinit var webAppUseCases: Lazy<WebAppUseCases>
+    @Inject internal lateinit var historyStorage: Lazy<PlacesHistoryStorage>
+    @Inject internal lateinit var httpClient: Lazy<Client>
+    @Inject internal lateinit var engine: Lazy<Engine>
+    @Inject internal lateinit var notificationsDelegate: Lazy<NotificationsDelegate>
+    @Inject internal lateinit var sitePermissionsStorage: Lazy<GeckoSitePermissionsStorage>
+    @Inject internal lateinit var fileUploadsDirCleaner: Lazy<FileUploadsDirCleaner>
+
     private val sessionFeature = ViewBoundFeatureWrapper<SessionFeature>()
     private val toolbarIntegration = ViewBoundFeatureWrapper<ToolbarIntegration>()
     private val contextMenuIntegration = ViewBoundFeatureWrapper<ContextMenuIntegration>()
@@ -177,9 +207,9 @@ abstract class BaseBrowserFragment :
 
         sessionFeature.set(
             feature = SessionFeature(
-                requireComponents.core.store,
-                requireComponents.useCases.sessionUseCases.goBack,
-                requireComponents.useCases.sessionUseCases.goForward,
+                browserStore.get(),
+                sessionUseCases.get().goBack,
+                sessionUseCases.get().goForward,
                 engineView,
                 sessionId,
             ),
@@ -197,15 +227,16 @@ abstract class BaseBrowserFragment :
 
         toolbarIntegration.set(
             feature = ToolbarIntegration(
-                requireContext(),
-                toolbar,
-                view,
-                requireComponents.core.historyStorage,
-                requireComponents.core.store,
-                requireComponents.useCases.sessionUseCases,
-                requireComponents.useCases.tabsUseCases,
-                requireComponents.useCases.webAppUseCases,
-                sessionId,
+                context = requireContext(),
+                toolbar = toolbar,
+                toolbarParentView = view,
+                historyStorage = historyStorage.get(),
+                store = browserStore.get(),
+                sessionUseCases = sessionUseCases.get(),
+                searchUseCases = searchUseCases.get(),
+                tabsUseCases = tabsUseCases.get(),
+                webAppUseCases = webAppUseCases.get(),
+                sessionId = sessionId,
             ),
             owner = this,
             view = view,
@@ -215,9 +246,9 @@ abstract class BaseBrowserFragment :
             feature = ContextMenuIntegration(
                 requireContext(),
                 parentFragmentManager,
-                requireComponents.core.store,
-                requireComponents.useCases.tabsUseCases,
-                requireComponents.useCases.contextMenuUseCases,
+                browserStore.get(),
+                tabsUseCases.get(),
+                contextMenuUseCases.get(),
                 engineView,
                 view,
                 sessionId,
@@ -228,8 +259,8 @@ abstract class BaseBrowserFragment :
         shareResourceFeature.set(
             ShareResourceFeature(
                 context = requireContext().applicationContext,
-                httpClient = requireComponents.core.client,
-                store = requireComponents.core.store,
+                httpClient = httpClient.get(),
+                store = browserStore.get(),
                 tabId = sessionId,
             ),
             owner = this,
@@ -239,14 +270,14 @@ abstract class BaseBrowserFragment :
         downloadsFeature.set(
             feature = DownloadsFeature(
                 requireContext(),
-                store = requireComponents.core.store,
-                useCases = requireComponents.useCases.downloadsUseCases,
+                store = browserStore.get(),
+                useCases = downloadsUseCases.get(),
                 fragmentManager = childFragmentManager,
                 downloadManager = FetchDownloadManager(
                     requireContext().applicationContext,
-                    requireComponents.core.store,
+                    browserStore.get(),
                     DownloadService::class,
-                    notificationsDelegate = requireComponents.notificationsDelegate,
+                    notificationsDelegate = notificationsDelegate.get(),
                 ),
                 onNeedToRequestPermissions = { permissions ->
                     requestDownloadPermissionsLauncher.launch(permissions)
@@ -259,7 +290,7 @@ abstract class BaseBrowserFragment :
         appLinksFeature.set(
             feature = AppLinksFeature(
                 requireContext(),
-                store = requireComponents.core.store,
+                store = browserStore.get(),
                 sessionId = sessionId,
                 fragmentManager = parentFragmentManager,
                 launchInApp = {
@@ -273,10 +304,10 @@ abstract class BaseBrowserFragment :
         promptsFeature.set(
             feature = PromptFeature(
                 fragment = this,
-                store = requireComponents.core.store,
-                tabsUseCases = requireComponents.useCases.tabsUseCases,
+                store = browserStore.get(),
+                tabsUseCases = tabsUseCases.get(),
                 customTabId = sessionId,
-                fileUploadsDirCleaner = requireComponents.core.fileUploadsDirCleaner,
+                fileUploadsDirCleaner = fileUploadsDirCleaner.get(),
                 fragmentManager = parentFragmentManager,
                 onNeedToRequestPermissions = { permissions ->
                     requestPromptsPermissionsLauncher.launch(permissions)
@@ -288,7 +319,7 @@ abstract class BaseBrowserFragment :
 
         webExtensionPromptFeature.set(
             feature = WebExtensionPromptFeature(
-                store = requireComponents.core.store,
+                store = browserStore.get(),
                 context = requireContext(),
                 fragmentManager = parentFragmentManager,
             ),
@@ -297,15 +328,15 @@ abstract class BaseBrowserFragment :
         )
 
         windowFeature.set(
-            feature = WindowFeature(requireComponents.core.store, requireComponents.useCases.tabsUseCases),
+            feature = WindowFeature(browserStore.get(), tabsUseCases.get()),
             owner = this,
             view = view,
         )
 
         fullScreenFeature.set(
             feature = FullScreenFeature(
-                store = requireComponents.core.store,
-                sessionUseCases = requireComponents.useCases.sessionUseCases,
+                store = browserStore.get(),
+                sessionUseCases = sessionUseCases.get(),
                 tabId = sessionId,
                 viewportFitChanged = ::viewportFitChanged,
                 fullScreenChanged = ::fullScreenChanged,
@@ -316,7 +347,7 @@ abstract class BaseBrowserFragment :
 
         findInPageIntegration.set(
             feature = FindInPageIntegration(
-                requireComponents.core.store,
+                browserStore.get(),
                 sessionId,
                 findInPageBar as FindInPageView,
                 engineView,
@@ -330,12 +361,12 @@ abstract class BaseBrowserFragment :
                 context = requireContext(),
                 fragmentManager = parentFragmentManager,
                 sessionId = sessionId,
-                storage = requireComponents.core.geckoSitePermissionsStorage,
+                storage = sitePermissionsStorage.get(),
                 onNeedToRequestPermissions = { permissions ->
                     requestSitePermissionsLauncher.launch(permissions)
                 },
                 onShouldShowRequestPermissionRationale = { shouldShowRequestPermissionRationale(it) },
-                store = requireComponents.core.store,
+                store = browserStore.get(),
             ),
             owner = this,
             view = view,
@@ -343,7 +374,7 @@ abstract class BaseBrowserFragment :
 
         pictureInPictureIntegration.set(
             feature = PictureInPictureIntegration(
-                requireComponents.core.store,
+                browserStore.get(),
                 requireActivity(),
                 sessionId,
             ),
@@ -354,7 +385,7 @@ abstract class BaseBrowserFragment :
         fullScreenMediaSessionFeature.set(
             feature = MediaSessionFullscreenFeature(
                 requireActivity(),
-                requireComponents.core.store,
+                browserStore.get(),
                 sessionId,
             ),
             owner = this,
@@ -372,8 +403,8 @@ abstract class BaseBrowserFragment :
         }
         swipeRefreshFeature.set(
             feature = SwipeRefreshFeature(
-                requireComponents.core.store,
-                requireComponents.useCases.sessionUseCases.reload,
+                browserStore.get(),
+                sessionUseCases.get().reload,
                 swipeRefresh,
             ),
             owner = this,
@@ -382,9 +413,9 @@ abstract class BaseBrowserFragment :
 
         lastTabFeature.set(
             feature = LastTabFeature(
-                requireComponents.core.store,
+                browserStore.get(),
                 sessionId,
-                requireComponents.useCases.tabsUseCases.removeTab,
+                tabsUseCases.get().removeTab,
                 requireActivity(),
             ),
             owner = this,
@@ -393,7 +424,7 @@ abstract class BaseBrowserFragment :
 
         screenOrientationFeature.set(
             feature = ScreenOrientationFeature(
-                requireComponents.core.engine,
+                engine.get(),
                 requireActivity(),
             ),
             owner = this,
@@ -403,10 +434,10 @@ abstract class BaseBrowserFragment :
         if (BuildConfig.MOZILLA_OFFICIAL) {
             webAuthnFeature.set(
                 feature = WebAuthnFeature(
-                    requireComponents.core.engine,
+                    engine.get(),
                     requireActivity(),
-                    requireComponents.useCases.sessionUseCases.exitFullscreen::invoke,
-                ) { requireComponents.core.store.state.selectedTabId },
+                    sessionUseCases.get().exitFullscreen::invoke,
+                ) { browserStore.get().state.selectedTabId },
                 owner = this,
                 view = view,
             )
@@ -415,7 +446,7 @@ abstract class BaseBrowserFragment :
         val composeView = view.findViewById<ComposeView>(R.id.compose_view)
         if (shouldUseComposeUI) {
             composeView.visibility = View.VISIBLE
-            composeView.setContent { BrowserToolbar() }
+            composeView.setContent { BrowserToolbar(browserStore.get(), sessionUseCases.get()) }
 
             val params = swipeRefresh.layoutParams as CoordinatorLayout.LayoutParams
             params.topMargin = resources.getDimensionPixelSize(R.dimen.browser_toolbar_height)
@@ -447,7 +478,7 @@ abstract class BaseBrowserFragment :
     final override fun onHomePressed(): Boolean = pictureInPictureIntegration.get()?.onHomePressed() ?: false
 
     final override fun onPictureInPictureModeChanged(enabled: Boolean) {
-        val session = requireComponents.core.store.state.selectedTab
+        val session = browserStore.get().state.selectedTab
         val fullScreenMode = session?.content?.fullScreen ?: false
         // If we're exiting PIP mode and we're in fullscreen mode, then we should exit fullscreen mode as well.
         if (!enabled && fullScreenMode) {

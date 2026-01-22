@@ -31,6 +31,7 @@ import mozilla.components.concept.menu.candidate.RowMenuCandidate
 import mozilla.components.concept.menu.candidate.SmallMenuCandidate
 import mozilla.components.concept.menu.candidate.TextMenuCandidate
 import mozilla.components.feature.pwa.WebAppUseCases
+import mozilla.components.feature.search.SearchUseCases
 import mozilla.components.feature.session.SessionUseCases
 import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.feature.toolbar.ToolbarAutocompleteFeature
@@ -41,7 +42,6 @@ import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.components.support.ktx.android.view.ImeInsetsSynchronizer
 import org.mozilla.reference.browser.R
 import org.mozilla.reference.browser.addons.AddonsActivity
-import org.mozilla.reference.browser.ext.components
 import org.mozilla.reference.browser.ext.share
 import org.mozilla.reference.browser.settings.SettingsActivity
 import org.mozilla.reference.browser.tabs.synced.SyncedTabsActivity
@@ -55,6 +55,7 @@ class ToolbarIntegration(
     store: BrowserStore,
     private val sessionUseCases: SessionUseCases,
     private val tabsUseCases: TabsUseCases,
+    private val searchUseCases: SearchUseCases,
     private val webAppUseCases: WebAppUseCases,
     sessionId: String? = null,
 ) : LifecycleAwareFeature,
@@ -233,17 +234,17 @@ class ToolbarIntegration(
     }
 
     private val toolbarFeature: ToolbarFeature = ToolbarFeature(
-        toolbar,
-        context.components.core.store,
-        context.components.useCases.sessionUseCases.loadUrl,
-        { searchTerms ->
-            context.components.useCases.searchUseCases.defaultSearch.invoke(
+        toolbar = toolbar,
+        store = store,
+        loadUrlUseCase = sessionUseCases.loadUrl,
+        searchUseCase = { searchTerms ->
+            searchUseCases.defaultSearch.invoke(
                 searchTerms = searchTerms,
                 searchEngine = null,
                 parentSessionId = null,
             )
         },
-        sessionId,
+        customTabId = sessionId,
     )
 
     override fun start() {

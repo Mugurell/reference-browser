@@ -8,28 +8,37 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import androidx.core.view.isVisible
+import dagger.Lazy
+import dagger.hilt.android.AndroidEntryPoint
+import mozilla.components.browser.icons.BrowserIcons
 import mozilla.components.browser.toolbar.BrowserToolbar
 import mozilla.components.concept.engine.EngineView
 import mozilla.components.concept.engine.manifest.WebAppManifest
 import mozilla.components.feature.customtabs.CustomTabWindowFeature
+import mozilla.components.feature.customtabs.store.CustomTabsServiceStore
 import mozilla.components.feature.pwa.ext.getWebAppManifest
 import mozilla.components.feature.pwa.ext.putWebAppManifest
 import mozilla.components.feature.pwa.feature.WebAppActivityFeature
 import mozilla.components.feature.pwa.feature.WebAppHideToolbarFeature
 import mozilla.components.feature.pwa.feature.WebAppSiteControlsFeature
+import mozilla.components.feature.tabs.CustomTabsUseCases
 import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import mozilla.components.support.ktx.android.arch.lifecycle.addObservers
 import mozilla.components.support.utils.ext.getParcelableArrayListCompat
 import org.mozilla.reference.browser.R
-import org.mozilla.reference.browser.ext.requireComponents
+import javax.inject.Inject
 
 /**
  * Fragment used for browsing within an external app, such as for custom tabs and PWAs.
  */
+@AndroidEntryPoint
 class ExternalAppBrowserFragment :
     BaseBrowserFragment(),
     UserInteractionHandler {
+    @Inject internal lateinit var customTabsStore: Lazy<CustomTabsServiceStore>
+    @Inject internal lateinit var customTabsUseCases: Lazy<CustomTabsUseCases>
+    @Inject internal lateinit var icons: Lazy<BrowserIcons>
     private val customTabsIntegration = ViewBoundFeatureWrapper<CustomTabsIntegration>()
     private val windowFeature = ViewBoundFeatureWrapper<CustomTabWindowFeature>()
     private val hideToolbarFeature = ViewBoundFeatureWrapper<WebAppHideToolbarFeature>()
@@ -58,11 +67,11 @@ class ExternalAppBrowserFragment :
         customTabsIntegration.set(
             feature = CustomTabsIntegration(
                 requireContext(),
-                requireComponents.core.store,
+                browserStore.get(),
                 toolbar,
                 engineView,
-                requireComponents.useCases.sessionUseCases,
-                requireComponents.useCases.customTabsUseCases,
+                sessionUseCases.get(),
+                customTabsUseCases.get(),
                 sessionId!!,
                 activity,
             ),
@@ -73,7 +82,7 @@ class ExternalAppBrowserFragment :
         windowFeature.set(
             feature = CustomTabWindowFeature(
                 requireActivity(),
-                requireComponents.core.store,
+                browserStore.get(),
                 sessionId,
             ),
             owner = this,
@@ -82,8 +91,8 @@ class ExternalAppBrowserFragment :
 
         hideToolbarFeature.set(
             feature = WebAppHideToolbarFeature(
-                requireComponents.core.store,
-                requireComponents.core.customTabsStore,
+                browserStore.get(),
+                customTabsStore.get(),
                 sessionId,
                 manifest,
             ) { toolbarVisible ->
@@ -101,16 +110,16 @@ class ExternalAppBrowserFragment :
             activity.lifecycle.addObservers(
                 WebAppActivityFeature(
                     activity,
-                    requireComponents.core.icons,
+                    icons.get(),
                     manifest,
                 ),
                 WebAppSiteControlsFeature(
-                    requireContext().applicationContext,
-                    requireComponents.core.store,
-                    requireComponents.useCases.sessionUseCases.reload,
-                    sessionId,
-                    manifest,
-                    notificationsDelegate = requireComponents.notificationsDelegate,
+                    applicationContext = requireContext().applicationContext,
+                    store = browserStore.get(),
+                    reloadUrlUseCase = sessionUseCases.get().reload,
+                    sessionId = sessionId,
+                    manifest = manifest,
+                    notificationsDelegate = notificationsDelegate.get(),
                 ),
             )
         }

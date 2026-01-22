@@ -6,10 +6,12 @@ package org.mozilla.reference.browser.components
 
 import android.content.Context
 import android.os.Build
+import dagger.Lazy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import mozilla.appservices.fxaclient.FxaServer
+import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.browser.storage.sync.PlacesHistoryStorage
 import mozilla.components.browser.storage.sync.RemoteTabsStorage
 import mozilla.components.concept.sync.DeviceCapability
@@ -29,7 +31,6 @@ import mozilla.components.service.fxa.manager.FxaAccountManager
 import mozilla.components.service.fxa.sync.GlobalSyncableStoreProvider
 import mozilla.components.service.sync.logins.SyncableLoginsStorage
 import org.mozilla.reference.browser.NotificationManager
-import org.mozilla.reference.browser.ext.components
 import org.mozilla.reference.browser.tabs.synced.SyncedTabsIntegration
 import java.util.concurrent.TimeUnit
 
@@ -42,7 +43,8 @@ val maxActiveTime = TimeUnit.DAYS.toMillis(DEFAULT_ACTIVE_DAYS)
  */
 class BackgroundServices(
     context: Context,
-    push: Push,
+    browserStore: Lazy<BrowserStore>,
+    push: Lazy<Push>,
     placesHistoryStorage: Lazy<PlacesHistoryStorage>,
     remoteTabsStorage: Lazy<RemoteTabsStorage>,
     loginsStorage: Lazy<SyncableLoginsStorage>,
@@ -55,9 +57,9 @@ class BackgroundServices(
 
     init {
         // Make the sync stores accessible to workers spawned by the sync manager.
-        GlobalSyncableStoreProvider.configureStore(SyncEngine.History to placesHistoryStorage)
-        GlobalSyncableStoreProvider.configureStore(SyncEngine.Tabs to remoteTabsStorage)
-        GlobalSyncableStoreProvider.configureStore(SyncEngine.Passwords to loginsStorage)
+        GlobalSyncableStoreProvider.configureStore(SyncEngine.History to lazy { placesHistoryStorage.get() })
+        GlobalSyncableStoreProvider.configureStore(SyncEngine.Tabs to lazy { remoteTabsStorage.get() })
+        GlobalSyncableStoreProvider.configureStore(SyncEngine.Passwords to lazy { loginsStorage.get() })
     }
 
     private val serverConfig = ServerConfig(FxaServer.Release, CLIENT_ID, REDIRECT_URL)
@@ -89,9 +91,9 @@ class BackgroundServices(
                 NotificationManager.showReceivedTabs(context, device, tabs)
             }
 
-            push.feature?.let { push -> FxaPushSupportFeature(context, accountManager, push) }
+            push.get().feature?.let { push -> FxaPushSupportFeature(context, accountManager, push) }
 
-            SyncedTabsIntegration(context, accountManager).launch()
+            SyncedTabsIntegration(this, accountManager).launch()
 
             CoroutineScope(Dispatchers.Main).launch { accountManager.start() }
         }
@@ -100,14 +102,14 @@ class BackgroundServices(
     val syncedTabsStorage by lazy {
         SyncedTabsStorage(
             accountManager,
-            context.components.core.store,
-            remoteTabsStorage.value,
+            browserStore.get(),
+            remoteTabsStorage.get(),
             maxActiveTime,
         )
     }
 
     val syncedTabsCommands by lazy {
-        SyncedTabsCommands(accountManager, remoteTabsStorage.value).apply {
+        SyncedTabsCommands(accountManager, remoteTabsStorage.get()).apply {
             register(
                 object : DeviceCommandQueue.Observer {
                     override fun onAdded() {

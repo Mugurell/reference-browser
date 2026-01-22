@@ -15,6 +15,7 @@ import androidx.preference.CheckBoxPreference
 import androidx.preference.Preference
 import androidx.preference.Preference.OnPreferenceClickListener
 import androidx.preference.PreferenceFragmentCompat
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -31,12 +32,16 @@ import org.mozilla.reference.browser.R.string.pref_key_sync_manage_account
 import org.mozilla.reference.browser.R.string.pref_key_sync_now
 import org.mozilla.reference.browser.R.string.pref_key_sync_passwords
 import org.mozilla.reference.browser.R.string.pref_key_sync_tabs
+import org.mozilla.reference.browser.components.BackgroundServices
 import org.mozilla.reference.browser.components.BackgroundServices.Companion.SUPPORTED_SYNC_ENGINES
 import org.mozilla.reference.browser.ext.getPreferenceKey
-import org.mozilla.reference.browser.ext.requireComponents
 import org.mozilla.reference.browser.sync.BrowserFxAEntryPoint
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class AccountSettingsFragment : PreferenceFragmentCompat() {
+    @Inject internal lateinit var backgroundServices: BackgroundServices
+
     private val syncStatusObserver = object : SyncStatusObserver {
         override fun onStarted() {
             CoroutineScope(Dispatchers.Main).launch {
@@ -107,7 +112,7 @@ class AccountSettingsFragment : PreferenceFragmentCompat() {
 
         // NB: ObserverRegistry will take care of cleaning up internal references to 'observer' and
         // 'owner' when appropriate.
-        requireComponents.backgroundServices.accountManager.registerForSyncEvents(
+        backgroundServices.accountManager.registerForSyncEvents(
             syncStatusObserver,
             owner = this,
             autoPause = true,
@@ -145,7 +150,7 @@ class AccountSettingsFragment : PreferenceFragmentCompat() {
     private fun getClickListenerForSignOut(): OnPreferenceClickListener =
         OnPreferenceClickListener {
             CoroutineScope(Dispatchers.Main).launch {
-                requireComponents.backgroundServices.accountManager.logout()
+                backgroundServices.accountManager.logout()
                 activity?.onBackPressedDispatcher?.onBackPressed()
             }
             true
@@ -155,9 +160,9 @@ class AccountSettingsFragment : PreferenceFragmentCompat() {
         OnPreferenceClickListener {
             CoroutineScope(Dispatchers.Main).launch {
                 // Trigger a sync & update devices.
-                requireComponents.backgroundServices.accountManager.syncNow(SyncReason.User)
+                backgroundServices.accountManager.syncNow(SyncReason.User)
                 // Poll for device events.
-                requireComponents.backgroundServices.accountManager
+                backgroundServices.accountManager
                     .authenticatedAccount()
                     ?.deviceConstellation()
                     ?.run {
@@ -173,7 +178,7 @@ class AccountSettingsFragment : PreferenceFragmentCompat() {
             viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
                 context?.let {
                     val account =
-                        requireComponents.backgroundServices.accountManager.authenticatedAccount()
+                        backgroundServices.accountManager.authenticatedAccount()
                     val url = account?.getManageAccountURL(BrowserFxAEntryPoint.AccountSettings)
                     if (url != null) {
                         val intent = createCustomTabIntent(it, url)
@@ -204,7 +209,7 @@ class AccountSettingsFragment : PreferenceFragmentCompat() {
     ) {
         SyncEnginesStorage(context).setStatus(engine, newState)
         CoroutineScope(Dispatchers.Main).launch {
-            requireComponents.backgroundServices.accountManager.syncNow(SyncReason.EngineChange)
+            backgroundServices.accountManager.syncNow(SyncReason.EngineChange)
         }
     }
 

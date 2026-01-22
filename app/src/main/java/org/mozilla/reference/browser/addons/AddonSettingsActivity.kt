@@ -15,6 +15,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
+import dagger.hilt.android.AndroidEntryPoint
+import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineSession
 import mozilla.components.concept.engine.EngineView
 import mozilla.components.feature.addons.Addon
@@ -23,12 +25,15 @@ import mozilla.components.support.ktx.android.view.setupPersistentInsets
 import mozilla.components.support.utils.ext.getParcelableCompat
 import mozilla.components.support.utils.ext.getParcelableExtraCompat
 import org.mozilla.reference.browser.R
-import org.mozilla.reference.browser.ext.components
+import javax.inject.Inject
 
 /**
  * An activity to show the settings of an add-on.
  */
+@AndroidEntryPoint
 class AddonSettingsActivity : AppCompatActivity() {
+    @Inject internal lateinit var engine: Engine
+
     override fun onCreate(savedInstanceState: Bundle?) {
         setContentView(R.layout.activity_add_on_settings)
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT))
@@ -55,7 +60,7 @@ class AddonSettingsActivity : AppCompatActivity() {
     ): View? =
         when (name) {
             EngineView::class.java.name -> {
-                components.core.engine
+                engine
                 .createView(context, attrs)
                 .asView()
             }
@@ -68,9 +73,11 @@ class AddonSettingsActivity : AppCompatActivity() {
     /**
      * A fragment to show the settings of an add-on with [EngineView].
      */
+    @AndroidEntryPoint
     class AddonSettingsFragment : Fragment() {
         private lateinit var optionsPageUrl: String
         private lateinit var engineSession: EngineSession
+        @Inject internal lateinit var engine: Engine
 
         override fun onCreateView(
             inflater: LayoutInflater,
@@ -86,9 +93,7 @@ class AddonSettingsActivity : AppCompatActivity() {
                     ?.optionsPageUrl,
             )
 
-            engineSession = requireContext()
-                .components.core.engine
-                .createSession()
+            engineSession = engine.createSession()
 
             return inflater.inflate(R.layout.fragment_add_on_settings, container, false)
         }

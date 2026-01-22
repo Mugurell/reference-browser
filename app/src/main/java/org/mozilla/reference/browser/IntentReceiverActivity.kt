@@ -4,14 +4,26 @@
 
 package org.mozilla.reference.browser
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import androidx.appcompat.app.AppCompatActivity
+import dagger.Lazy
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
-import org.mozilla.reference.browser.ext.components
+import mozilla.components.feature.intent.processing.IntentProcessor
+import org.mozilla.reference.browser.di.ExternalIntentProcessors
+import org.mozilla.reference.browser.di.InternalIntentProcessors
+import javax.inject.Inject
 
-class IntentReceiverActivity : Activity() {
+/**
+ * The launcher activity.
+ */
+@AndroidEntryPoint
+class IntentReceiverActivity : AppCompatActivity() {
+    @Inject @ExternalIntentProcessors internal lateinit var externalIntentProcessors: Lazy<List<IntentProcessor>>
+    @Inject @InternalIntentProcessors internal lateinit var internalIntentProcessors: Lazy<List<IntentProcessor>>
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val intent = intent?.let { Intent(it) } ?: Intent()
@@ -25,12 +37,10 @@ class IntentReceiverActivity : Activity() {
         // do not want to propagate this flag from the launcher activity to the browser.
         intent.flags = intent.flags and Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS.inv()
 
-        val utils = components.utils
-
         MainScope().launch {
-            val processor = utils.intentProcessors.firstOrNull { it.process(intent) }
+            val processor = internalIntentProcessors.get().firstOrNull { it.process(intent) }
 
-            val className = if (processor in utils.externalIntentProcessors) {
+            val className = if (processor in externalIntentProcessors.get()) {
                 ExternalAppBrowserActivity::class
             } else {
                 BrowserActivity::class

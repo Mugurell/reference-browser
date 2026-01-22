@@ -36,6 +36,8 @@ plugins {
     alias libs.plugins.compose.compiler apply false
     alias libs.plugins.dependency.analysis
     alias libs.plugins.detekt
+    alias libs.plugins.hilt apply false
+    alias libs.plugins.ksp apply false
 }
 
 allprojects {

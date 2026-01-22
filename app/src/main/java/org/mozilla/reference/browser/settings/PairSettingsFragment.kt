@@ -12,6 +12,9 @@ import android.view.ViewGroup
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
+import dagger.Lazy
+import dagger.hilt.android.AndroidEntryPoint
+import mozilla.components.feature.accounts.FirefoxAccountsAuthFeature
 import mozilla.components.feature.qr.QrFeature
 import mozilla.components.service.fxa.manager.SCOPE_PROFILE
 import mozilla.components.service.fxa.manager.SCOPE_SESSION
@@ -19,12 +22,15 @@ import mozilla.components.service.fxa.manager.SCOPE_SYNC
 import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import org.mozilla.reference.browser.R
-import org.mozilla.reference.browser.ext.requireComponents
 import org.mozilla.reference.browser.sync.BrowserFxAEntryPoint
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class PairSettingsFragment :
     Fragment(),
     UserInteractionHandler {
+    @Inject internal lateinit var accountsAuthFeature: Lazy<FirefoxAccountsAuthFeature>
+
     private val qrFeature = ViewBoundFeatureWrapper<QrFeature>()
     private lateinit var requestPermissionLauncher: ActivityResultLauncher<String>
 
@@ -57,7 +63,7 @@ class PairSettingsFragment :
                     requestPermissionLauncher.launch(permissions[0])
                 },
                 onScanResult = { pairingUrl ->
-                    requireComponents.services.accountsAuthFeature.beginPairingAuthentication(
+                    accountsAuthFeature.get().beginPairingAuthentication(
                         requireContext(),
                         pairingUrl,
                         BrowserFxAEntryPoint.HomeMenu,

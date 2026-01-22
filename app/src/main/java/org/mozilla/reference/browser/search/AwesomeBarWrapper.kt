@@ -10,19 +10,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.AbstractComposeView
+import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.compose.browser.awesomebar.AwesomeBar
 import mozilla.components.compose.browser.awesomebar.AwesomeBarDefaults
 import mozilla.components.compose.browser.awesomebar.AwesomeBarOrientation
 import mozilla.components.concept.awesomebar.AwesomeBar
 import mozilla.components.concept.awesomebar.AwesomeBar.GroupedSuggestion
+import mozilla.components.concept.engine.Engine
 import mozilla.components.support.ktx.android.view.hideKeyboard
-import org.mozilla.reference.browser.ext.components
+import javax.inject.Inject
 
 /**
  * This wrapper wraps the `AwesomeBar()` composable and exposes it as a `View` and `concept-awesomebar`
  * implementation to be integrated as a `View` until more parts of the app have been refactored to
  * use Jetpack Compose.
  */
+@AndroidEntryPoint
 class AwesomeBarWrapper
     @JvmOverloads
     constructor(
@@ -31,6 +34,8 @@ class AwesomeBarWrapper
     defStyleAttr: Int = 0,
 ) : AbstractComposeView(context, attrs, defStyleAttr),
     AwesomeBar {
+    @Inject internal lateinit var engine: Engine
+
     private val providers = mutableStateOf(emptyList<AwesomeBar.SuggestionProvider>())
     private val text = mutableStateOf("")
     private val hiddenSuggestions = mutableStateOf(emptySet<GroupedSuggestion>())
@@ -67,7 +72,7 @@ class AwesomeBarWrapper
             onRemoveClicked = {
                 onSuggestionRemovedListener?.invoke(it)
             },
-            profiler = context.components.core.engine.profiler,
+            profiler = engine.profiler,
         )
     }
 

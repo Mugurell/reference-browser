@@ -4,20 +4,20 @@
 
 package org.mozilla.reference.browser.tabs.synced
 
-import android.content.Context
 import androidx.lifecycle.ProcessLifecycleOwner
 import mozilla.components.concept.sync.AccountObserver
 import mozilla.components.concept.sync.AuthType
 import mozilla.components.concept.sync.OAuthAccount
 import mozilla.components.service.fxa.manager.FxaAccountManager
-import org.mozilla.reference.browser.ext.components
+import org.mozilla.reference.browser.components.BackgroundServices
+import javax.inject.Inject
 
-class SyncedTabsIntegration(
-    private val context: Context,
+class SyncedTabsIntegration @Inject constructor(
+    private val backgroundServices: BackgroundServices,
     private val accountManager: FxaAccountManager,
 ) {
     fun launch() {
-        val accountObserver = SyncedTabsAccountObserver(context)
+        val accountObserver = SyncedTabsAccountObserver(backgroundServices)
 
         accountManager.register(
             accountObserver,
@@ -27,19 +27,19 @@ class SyncedTabsIntegration(
     }
 }
 
-internal class SyncedTabsAccountObserver(
-    private val context: Context,
+internal class SyncedTabsAccountObserver @Inject constructor(
+    private val backgroundServices: BackgroundServices,
 ) : AccountObserver {
     override fun onAuthenticated(
         account: OAuthAccount,
         authType: AuthType,
     ) {
-        context.components.backgroundServices.syncedTabsStorage
+        backgroundServices.syncedTabsStorage
             .start()
     }
 
     override fun onLoggedOut() {
-        context.components.backgroundServices.syncedTabsStorage
+        backgroundServices.syncedTabsStorage
             .stop()
     }
 }

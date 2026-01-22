@@ -13,26 +13,34 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.browser.state.state.TabSessionState
+import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.browser.tabstray.DefaultTabViewHolder
 import mozilla.components.browser.tabstray.TabsAdapter
 import mozilla.components.browser.tabstray.TabsTray
 import mozilla.components.browser.tabstray.TabsTrayStyling
 import mozilla.components.browser.tabstray.ViewHolderProvider
 import mozilla.components.browser.thumbnails.loader.ThumbnailLoader
+import mozilla.components.browser.thumbnails.storage.ThumbnailStorage
+import mozilla.components.feature.tabs.TabsUseCases
 import mozilla.components.feature.tabs.tabstray.TabsFeature
 import mozilla.components.support.base.feature.UserInteractionHandler
 import org.mozilla.reference.browser.R
 import org.mozilla.reference.browser.browser.BrowserFragment
-import org.mozilla.reference.browser.ext.components
-import org.mozilla.reference.browser.ext.requireComponents
+import javax.inject.Inject
 
 /**
  * A fragment for displaying the tabs tray.
  */
+@AndroidEntryPoint
 class TabsTrayFragment :
     Fragment(),
     UserInteractionHandler {
+    @Inject internal lateinit var browserStore: BrowserStore
+    @Inject internal lateinit var thumbnailStorage: ThumbnailStorage
+    @Inject internal lateinit var tabsUseCases: TabsUseCases
+
     private var tabsFeature: TabsFeature? = null
 
     override fun onCreateView(
@@ -51,7 +59,7 @@ class TabsTrayFragment :
 
         tabsFeature = TabsFeature(
             trayAdapter,
-            requireComponents.core.store,
+            browserStore,
             ::closeTabsTray,
         ) { !it.content.private }
 
@@ -93,7 +101,7 @@ class TabsTrayFragment :
 
     private fun createAndSetupTabsTray(context: Context): TabsTray {
         val layoutManager = LinearLayoutManager(context)
-        val thumbnailLoader = ThumbnailLoader(context.components.core.thumbnailStorage)
+        val thumbnailLoader = ThumbnailLoader(thumbnailStorage)
         val trayStyling = TabsTrayStyling(itemBackgroundColor = Color.TRANSPARENT, itemTextColor = Color.WHITE)
         val viewHolderProvider: ViewHolderProvider = { viewGroup ->
             val view = LayoutInflater
@@ -111,7 +119,7 @@ class TabsTrayFragment :
                     tab: TabSessionState,
                     source: String?,
                 ) {
-                    requireComponents.useCases.tabsUseCases.selectTab(tab.id)
+                    tabsUseCases.selectTab(tab.id)
                     closeTabsTray()
                 }
 
@@ -119,7 +127,7 @@ class TabsTrayFragment :
                     tab: TabSessionState,
                     source: String?,
                 ) {
-                    requireComponents.useCases.tabsUseCases.removeTab(tab.id)
+                    tabsUseCases.removeTab(tab.id)
                 }
             },
         )
@@ -129,7 +137,7 @@ class TabsTrayFragment :
         tabsTray.adapter = tabsAdapter
 
         TabsTouchHelper {
-            requireComponents.useCases.tabsUseCases.removeTab(it.id)
+            tabsUseCases.removeTab(it.id)
         }.attachToRecyclerView(tabsTray)
 
         return tabsAdapter

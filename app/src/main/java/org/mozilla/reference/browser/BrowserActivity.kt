@@ -17,10 +17,14 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.snackbar.Snackbar.LENGTH_LONG
+import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.browser.state.state.WebExtensionState
+import mozilla.components.browser.state.store.BrowserStore
+import mozilla.components.concept.engine.Engine
 import mozilla.components.concept.engine.EngineView
 import mozilla.components.feature.intent.ext.EXTRA_SESSION_ID
 import mozilla.components.lib.crash.Crash
+import mozilla.components.support.base.android.NotificationsDelegate
 import mozilla.components.support.base.feature.ActivityResultHandler
 import mozilla.components.support.base.feature.UserInteractionHandler
 import mozilla.components.support.base.log.logger.Logger
@@ -30,19 +34,25 @@ import mozilla.components.support.webextensions.WebExtensionPopupObserver
 import org.mozilla.reference.browser.addons.WebExtensionActionPopupActivity
 import org.mozilla.reference.browser.browser.BrowserFragment
 import org.mozilla.reference.browser.browser.CrashIntegration
-import org.mozilla.reference.browser.ext.components
+import org.mozilla.reference.browser.components.Analytics
+import javax.inject.Inject
 
 /**
  * Activity that holds the [BrowserFragment].
  */
+@AndroidEntryPoint
 open class BrowserActivity : AppCompatActivity() {
     private lateinit var crashIntegration: CrashIntegration
+    @Inject internal lateinit var browserStore: BrowserStore
+    @Inject internal lateinit var engine: Engine
+    @Inject internal lateinit var analytics: Analytics
+    @Inject internal lateinit var notificationsDelegate: NotificationsDelegate
 
     private val sessionId: String?
         get() = SafeIntent(intent).getStringExtra(EXTRA_SESSION_ID)
 
     private val webExtensionPopupObserver by lazy {
-        WebExtensionPopupObserver(components.core.store, ::openPopup)
+        WebExtensionPopupObserver(browserStore, ::openPopup)
     }
 
     /**
@@ -56,7 +66,7 @@ open class BrowserActivity : AppCompatActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT))
         window.setupPersistentInsets()
 
-        components.notificationsDelegate.bindToActivity(this)
+        notificationsDelegate.bindToActivity(this)
 
         if (savedInstanceState == null) {
             supportFragmentManager.beginTransaction().apply {
@@ -65,7 +75,7 @@ open class BrowserActivity : AppCompatActivity() {
             }
         }
 
-        crashIntegration = CrashIntegration(this, components.analytics.crashReporter) { crash ->
+        crashIntegration = CrashIntegration(this, analytics.crashReporter) { crash ->
             onNonFatalCrash(crash)
         }
         lifecycle.addObserver(crashIntegration)
@@ -105,7 +115,7 @@ open class BrowserActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        components.notificationsDelegate.unBindActivity(this)
+        notificationsDelegate.unBindActivity(this)
     }
 
     override fun onUserLeaveHint() {
@@ -126,7 +136,7 @@ open class BrowserActivity : AppCompatActivity() {
     ): View? =
         when (name) {
             EngineView::class.java.name -> {
-                components.core.engine
+                engine
                 .createView(context, attrs)
                 .asView()
             }

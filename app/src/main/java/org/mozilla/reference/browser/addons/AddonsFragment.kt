@@ -13,21 +13,25 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.feature.addons.Addon
+import mozilla.components.feature.addons.AddonManager
 import mozilla.components.feature.addons.AddonManagerException
 import mozilla.components.feature.addons.ui.AddonsManagerAdapter
 import mozilla.components.feature.addons.ui.AddonsManagerAdapterDelegate
 import mozilla.components.support.base.feature.ViewBoundFeatureWrapper
 import org.mozilla.reference.browser.R
-import org.mozilla.reference.browser.ext.components
+import javax.inject.Inject
 import mozilla.components.feature.addons.R as addonsR
 
 /**
  * Fragment use for managing add-ons.
  */
+@AndroidEntryPoint
 class AddonsFragment :
     Fragment(),
     AddonsManagerAdapterDelegate {
@@ -36,6 +40,8 @@ class AddonsFragment :
     private val scope = CoroutineScope(Dispatchers.IO)
     private lateinit var addons: List<Addon>
     private var adapter: AddonsManagerAdapter? = null
+    @Inject internal lateinit var browserStore: BrowserStore
+    @Inject internal lateinit var addonManager: AddonManager
 
     private val addonProgressOverlay: View
         get() = requireView().findViewById(R.id.addonProgressOverlay)
@@ -54,7 +60,7 @@ class AddonsFragment :
         bindRecyclerView(rootView)
         webExtensionPromptFeature.set(
             feature = WebExtensionPromptFeature(
-                store = requireContext().components.core.store,
+                store = browserStore,
                 context = requireContext(),
                 fragmentManager = parentFragmentManager,
             ),
@@ -78,15 +84,11 @@ class AddonsFragment :
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
         scope.launch {
             try {
-                addons = requireContext()
-                    .components.core.addonManager
-                    .getAddons()
-
                 scope.launch(Dispatchers.Main) {
                     adapter = AddonsManagerAdapter(
-                        this@AddonsFragment,
-                        addons,
-                        store = requireContext().components.core.store,
+                        addonsManagerDelegate = this@AddonsFragment,
+                        addons = addonManager.getAddons(),
+                        store = browserStore,
                     )
                     recyclerView.adapter = adapter
                 }
@@ -125,7 +127,7 @@ class AddonsFragment :
     private val installAddon: ((Addon) -> Unit) = { addon ->
         addonProgressOverlay.visibility = View.VISIBLE
         isInstallationInProgress = true
-        requireContext().components.core.addonManager.installAddon(
+        addonManager.installAddon(
             url = addon.downloadUrl,
             onSuccess = {
                 runIfFragmentIsAttached {

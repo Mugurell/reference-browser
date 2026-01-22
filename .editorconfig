@@ -7,6 +7,10 @@ insert_final_newline = true
 max_line_length = 120 # same as detekt.yml
 ktlint_standard_expression-operand-wrapping = disabled
 
+# rules disabled to support more cursive code when using @Inject annotations
+ktlint_standard_spacing-between-declarations-with-annotations = disabled
+ktlint_standard_annotation = disabled
+
 # rules we should look into enabling
 ktlint_standard_function-naming = disabled
 ktlint_standard_indent = disabled

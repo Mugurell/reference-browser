@@ -17,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.net.toUri
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import dagger.hilt.android.AndroidEntryPoint
 import mozilla.components.feature.addons.Addon
 import mozilla.components.feature.addons.ui.translateName
 import mozilla.components.support.ktx.android.view.setupPersistentInsets
@@ -29,6 +30,7 @@ private const val LEARN_MORE_URL =
 /**
  * An activity to show the permissions of an add-on.
  */
+@AndroidEntryPoint
 class PermissionsDetailsActivity :
     AppCompatActivity(),
     View.OnClickListener {
